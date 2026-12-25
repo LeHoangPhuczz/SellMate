@@ -16,6 +16,7 @@ namespace Project.Data.UnitOfWork
         public IRepository<Category> Categories { get; }
         public IRepository<Item> Items { get; }
         public IRepository<ItemImage> ItemImages { get; }
+        public IRepository<Order> Orders { get; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -23,6 +24,7 @@ namespace Project.Data.UnitOfWork
             Categories = new Repository<Category>(_context);
             Items = new Repository<Item>(_context);
             ItemImages = new Repository<ItemImage>(_context);
+            Orders = new Repository<Order>(_context);
         }
 
         public async Task<int> SaveChangesAsync()

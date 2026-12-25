@@ -1,4 +1,7 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Project.Service.DTOs.Items;
 using Project.Service.Interfaces;
 
 namespace Project.Api.Controllers
@@ -33,6 +36,26 @@ namespace Project.Api.Controllers
                 return NotFound();
 
             return Ok(item);
+        }
+
+        // POST: api/items
+        [Authorize]
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateItemDto dto)
+        {
+            var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(sellerId))
+                return Unauthorized();
+
+            try
+            {
+                var created = await _itemService.CreateAsync(sellerId, dto);
+                return CreatedAtAction(nameof(GetById), new { id = created.ItemId }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

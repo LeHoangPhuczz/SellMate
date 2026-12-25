@@ -53,9 +53,9 @@ namespace Project.Data.Seed
                 (
                     new ApplicationUser
                     {
-                        FullName = "Quản trị viên RentMate",
-                        Email = "admin@rentmate.vn",
-                        UserName = "admin@rentmate.vn",
+                        FullName = "Quản trị viên SellMate",
+                        Email = "admin@sellmate.vn",
+                        UserName = "admin@sellmate.vn",
                         PhoneNumber = "0901000001",
                         EmailConfirmed = true,
                         IsActive = true,
@@ -68,8 +68,8 @@ namespace Project.Data.Seed
                     new ApplicationUser
                     {
                         FullName = "Nguyễn Văn An",
-                        Email = "user1@rentmate.vn",
-                        UserName = "user1@rentmate.vn",
+                        Email = "user1@sellmate.vn",
+                        UserName = "user1@sellmate.vn",
                         PhoneNumber = "0901000002",
                         EmailConfirmed = true,
                         IsActive = true,
@@ -82,8 +82,8 @@ namespace Project.Data.Seed
                     new ApplicationUser
                     {
                         FullName = "Trần Thị Bình",
-                        Email = "user2@rentmate.vn",
-                        UserName = "user2@rentmate.vn",
+                        Email = "user2@sellmate.vn",
+                        UserName = "user2@sellmate.vn",
                         PhoneNumber = "0901000003",
                         EmailConfirmed = true,
                         IsActive = true,
@@ -230,16 +230,18 @@ namespace Project.Data.Seed
                 }
             }
 
-            // 2. Seed sản phẩm cho thuê mẫu nếu bảng Items đang trống
+            // 2. Seed sản phẩm rao bán mẫu nếu bảng Items đang trống
             if (await context.Items.AnyAsync())
                 return;
 
-            var owner1 = await userManager.FindByEmailAsync("user1@rentmate.vn")
+            var seller1 = await userManager.FindByEmailAsync("user1@sellmate.vn")
+                ?? await userManager.FindByEmailAsync("user1@rentmate.vn")
                 ?? await userManager.Users.FirstOrDefaultAsync();
-            var owner2 = await userManager.FindByEmailAsync("user2@rentmate.vn")
-                ?? owner1;
+            var seller2 = await userManager.FindByEmailAsync("user2@sellmate.vn")
+                ?? await userManager.FindByEmailAsync("user2@rentmate.vn")
+                ?? seller1;
 
-            if (owner1 == null || owner2 == null)
+            if (seller1 == null || seller2 == null)
                 return;
 
             var categoryMap = await context.Categories
@@ -261,18 +263,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Sony Alpha A6400 + Lens 18-135mm",
                     Brand = "Sony",
-                    Description = "Máy ảnh mirrorless quay 4K sắc nét, kèm 2 pin dự phòng, thẻ nhớ 64GB và túi đeo chống sốc.",
-                    PricePerDay = 320000,
-                    DepositAmount = 2000000,
+                    Description = "Máy ảnh mirrorless quay 4K sắc nét, ngoại hình đẹp, chụp khoảng 5k shot, kèm 2 pin dự phòng, thẻ nhớ 64GB và túi đeo chống sốc.",
+                    Price = 18500000,
+                    OriginalPrice = 21800000,
+                    DiscountPercent = 15,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.LikeNew,
                     Status = ItemStatus.Available,
                     Province = "TP. Hồ Chí Minh",
                     Area = "Quận 1",
-                    DiscountPercent = 15,
-                    DiscountMinDays = 3,
-                    RequireVerifiedRenter = true,
                     CategoryId = GetCatId("Máy ảnh Mirrorless"),
-                    OwnerId = owner1.Id,
+                    SellerId = seller1.Id,
                     CreatedAt = now.AddHours(-2),
                     Images =
                     {
@@ -288,17 +290,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Gimbal DJI RS 3 Mini Chống Rung",
                     Brand = "DJI",
-                    Description = "Trọng lượng siêu nhẹ chỉ 795g, hỗ trợ quay dọc TikTok/Reels, pin dùng liên tục tới 10 giờ.",
-                    PricePerDay = 180000,
-                    DepositAmount = 1000000,
+                    Description = "Hàng chính hãng fullbox, trọng lượng siêu nhẹ chỉ 795g, hỗ trợ quay dọc TikTok/Reels, pin dùng liên tục tới 10 giờ.",
+                    Price = 5200000,
+                    OriginalPrice = 5800000,
+                    DiscountPercent = 10,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.New,
                     Status = ItemStatus.Available,
                     Province = "TP. Hồ Chí Minh",
                     Area = "Quận Bình Thạnh",
-                    DiscountPercent = 10,
-                    DiscountMinDays = 2,
                     CategoryId = GetCatId("Gimbal & Phụ kiện quay"),
-                    OwnerId = owner2.Id,
+                    SellerId = seller2.Id,
                     CreatedAt = now.AddHours(-5),
                     Images =
                     {
@@ -314,17 +317,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Lều Cắm Trại Naturehike 4 Người",
                     Brand = "Naturehike",
-                    Description = "Lều 2 lớp chống thấm nước PU3000mm, dựng nhanh trong 5 phút, tặng kèm tấm lót cách nhiệt.",
-                    PricePerDay = 140000,
-                    DepositAmount = 500000,
+                    Description = "Lều 2 lớp chống thấm nước PU3000mm, mới dùng 2 chuyến, dựng nhanh trong 5 phút, tặng kèm tấm lót cách nhiệt.",
+                    Price = 1450000,
+                    OriginalPrice = 1650000,
+                    DiscountPercent = 12,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.LikeNew,
                     Status = ItemStatus.Available,
                     Province = "TP. Hồ Chí Minh",
                     Area = "TP. Thủ Đức",
-                    DiscountPercent = 10,
-                    DiscountMinDays = 3,
                     CategoryId = GetCatId("Lều trại & Tăng bạt"),
-                    OwnerId = owner1.Id,
+                    SellerId = seller1.Id,
                     CreatedAt = now.AddDays(-1),
                     Images =
                     {
@@ -340,17 +344,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Combo Bàn Ghế Gấp Dã Ngoại 4 Món",
                     Brand = "Kazmi",
-                    Description = "Gồm 1 bàn nhôm cuộn + 4 ghế xếp tựa lưng + túi đựng gọn bỏ cốp xe, tải trọng 100kg/ghế.",
-                    PricePerDay = 110000,
-                    DepositAmount = 400000,
+                    Description = "Gồm 1 bàn nhôm cuộn + 4 ghế xếp tựa lưng + túi đựng gọn bỏ cốp xe, tải trọng 100kg/ghế. Ít dùng nên bán lại.",
+                    Price = 950000,
+                    OriginalPrice = null,
+                    DiscountPercent = 0,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.Good,
                     Status = ItemStatus.Available,
                     Province = "Đà Nẵng",
                     Area = "Quận Hải Châu",
-                    DiscountPercent = 0,
-                    DiscountMinDays = 0,
                     CategoryId = GetCatId("Bàn ghế & Bếp dã ngoại"),
-                    OwnerId = owner2.Id,
+                    SellerId = seller2.Id,
                     CreatedAt = now.AddDays(-2),
                     Images =
                     {
@@ -366,18 +371,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "MacBook Air M2 13 inch 16GB/512GB",
                     Brand = "Apple",
-                    Description = "Máy chạy mượt cho lập trình, thuyết trình đồ án và chỉnh ảnh, kèm sạc nhanh MagSafe 67W.",
-                    PricePerDay = 290000,
-                    DepositAmount = 3000000,
+                    Description = "Máy chạy mượt cho lập trình, thiết kế và làm việc, pin 94%, không cấn móp, kèm sạc nhanh MagSafe 67W nguyên zin.",
+                    Price = 21900000,
+                    OriginalPrice = 25900000,
+                    DiscountPercent = 15,
+                    IsNegotiable = false,
+                    Quantity = 1,
                     Condition = ItemCondition.LikeNew,
                     Status = ItemStatus.Available,
                     Province = "Hà Nội",
                     Area = "Quận Cầu Giấy",
-                    DiscountPercent = 15,
-                    DiscountMinDays = 4,
-                    RequireVerifiedRenter = true,
                     CategoryId = GetCatId("Laptop & Máy tính bảng"),
-                    OwnerId = owner1.Id,
+                    SellerId = seller1.Id,
                     CreatedAt = now.AddDays(-3),
                     Images =
                     {
@@ -393,17 +398,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Máy Chiếu Mini Wanbo T6 Max Full HD",
                     Brand = "Wanbo",
-                    Description = "Độ phân giải Full HD 1080p, tích hợp Android TV và loa kép, phù hợp xem phim cuối tuần hoặc họp nhóm.",
-                    PricePerDay = 150000,
-                    DepositAmount = 800000,
+                    Description = "Độ phân giải Full HD 1080p, tích hợp Android TV và loa kép, còn bảo hành 6 tháng, đủ hộp và remote.",
+                    Price = 3200000,
+                    OriginalPrice = null,
+                    DiscountPercent = 0,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.LikeNew,
                     Status = ItemStatus.Available,
                     Province = "TP. Hồ Chí Minh",
                     Area = "Quận 3",
-                    DiscountPercent = 0,
-                    DiscountMinDays = 0,
                     CategoryId = GetCatId("Máy chiếu & Âm thanh"),
-                    OwnerId = owner2.Id,
+                    SellerId = seller2.Id,
                     CreatedAt = now.AddDays(-4),
                     Images =
                     {
@@ -419,17 +425,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Loa Bluetooth JBL PartyBox Encore",
                     Brand = "JBL",
-                    Description = "Công suất 100W kèm 2 micro không dây, chống nước IPX4 và đèn LED theo nhạc cực cháy.",
-                    PricePerDay = 220000,
-                    DepositAmount = 1200000,
+                    Description = "Công suất 100W kèm 2 micro không dây, chống nước IPX4 và đèn LED theo nhạc cực cháy. Bao test thoải mái.",
+                    Price = 6400000,
+                    OriginalPrice = 7200000,
+                    DiscountPercent = 11,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.LikeNew,
                     Status = ItemStatus.Available,
                     Province = "Hà Nội",
                     Area = "Quận Đống Đa",
-                    DiscountPercent = 10,
-                    DiscountMinDays = 2,
                     CategoryId = GetCatId("Máy chiếu & Âm thanh"),
-                    OwnerId = owner1.Id,
+                    SellerId = seller1.Id,
                     CreatedAt = now.AddDays(-5),
                     Images =
                     {
@@ -445,17 +452,18 @@ namespace Project.Data.Seed
                 {
                     ItemName = "Xe Đạp Touring Giant Escape 2",
                     Brand = "Giant",
-                    Description = "Khung nhôm nhẹ, phanh đĩa thủy lực an toàn, đi kèm mũ bảo hiểm, khóa dây và đèn hậu.",
-                    PricePerDay = 120000,
-                    DepositAmount = 1000000,
+                    Description = "Khung nhôm nhẹ size M, phanh đĩa thủy lực an toàn, đi kèm mũ bảo hiểm, khóa dây và đèn hậu. Giao dịch trực tiếp.",
+                    Price = 7800000,
+                    OriginalPrice = 8900000,
+                    DiscountPercent = 12,
+                    IsNegotiable = true,
+                    Quantity = 1,
                     Condition = ItemCondition.Good,
                     Status = ItemStatus.Available,
                     Province = "Đà Nẵng",
                     Area = "Quận Sơn Trà",
-                    DiscountPercent = 10,
-                    DiscountMinDays = 3,
                     CategoryId = GetCatId("Xe đạp & Dụng cụ thể thao"),
-                    OwnerId = owner2.Id,
+                    SellerId = seller2.Id,
                     CreatedAt = now.AddDays(-6),
                     Images =
                     {

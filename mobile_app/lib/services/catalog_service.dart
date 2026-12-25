@@ -36,7 +36,7 @@ class CatalogService {
     );
     final res = await http.get(uri);
     if (res.statusCode != 200) {
-      throw Exception('Không tải được danh sách đồ cho thuê (${res.statusCode}).');
+      throw Exception('Không tải được danh sách sản phẩm (${res.statusCode}).');
     }
     final list = jsonDecode(res.body) as List<dynamic>;
     return list
@@ -54,6 +54,66 @@ class CatalogService {
     if (res.statusCode != 200) {
       throw Exception('Không tải được chi tiết sản phẩm (${res.statusCode}).');
     }
+    return ItemModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  static Future<ItemModel> createItem({
+    required String itemName,
+    String? brand,
+    String? description,
+    String? knownDefects,
+    required num price,
+    num? originalPrice,
+    required bool isNegotiable,
+    required int quantity,
+    required int condition,
+    String? province,
+    String? area,
+    required int categoryId,
+    String? imageUrl,
+  }) async {
+    final token = await AuthService.getToken();
+    if (token == null) {
+      throw Exception('Vui lòng đăng nhập để đăng bán sản phẩm.');
+    }
+
+    final res = await http.post(
+      Uri.parse('${AuthService.baseUrl}/api/items'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'itemName': itemName.trim(),
+        'brand': brand?.trim().isEmpty == true ? null : brand?.trim(),
+        'description':
+            description?.trim().isEmpty == true ? null : description?.trim(),
+        'knownDefects':
+            knownDefects?.trim().isEmpty == true ? null : knownDefects?.trim(),
+        'price': price,
+        'originalPrice': originalPrice,
+        'isNegotiable': isNegotiable,
+        'quantity': quantity,
+        'condition': condition,
+        'province': province?.trim().isEmpty == true ? null : province?.trim(),
+        'area': area?.trim().isEmpty == true ? null : area?.trim(),
+        'categoryId': categoryId,
+        'imageUrl': imageUrl?.trim().isEmpty == true ? null : imageUrl?.trim(),
+      }),
+    );
+
+    if (res.statusCode == 401) {
+      throw Exception('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+    }
+    if (res.statusCode != 200 && res.statusCode != 201) {
+      throw Exception(
+        AuthService.extractError(
+          res.body,
+          'Không thể đăng bán sản phẩm (${res.statusCode}).',
+        ),
+      );
+    }
+
     return ItemModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 }

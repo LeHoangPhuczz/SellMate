@@ -488,3 +488,4 @@ mobile_app/.dart_tool/
 # File cấu hình chứa chuỗi kết nối & JWT key
 Project.Api/appsettings.json
 Project.Api/appsettings.Development.json
+mobile_app/android/build/

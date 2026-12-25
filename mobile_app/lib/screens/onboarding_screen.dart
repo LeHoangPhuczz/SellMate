@@ -37,27 +37,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const _pages = <_OnboardingPageData>[
     _OnboardingPageData(
-      before: 'Thuê ',
+      before: 'Mua ',
       bold: 'mọi thứ bạn cần',
       after: ' ngay gần nhà',
-      subtitle: 'Máy ảnh, lều trại, laptop... thuê theo ngày với giá hợp lý.',
+      subtitle: 'Máy ảnh, lều trại, laptop... mua lại từ cộng đồng với giá hợp lý.',
       front: Icons.photo_camera_rounded,
       back: Icons.forest_rounded,
     ),
     _OnboardingPageData(
-      before: 'Kiếm tiền từ ',
-      bold: 'đồ để không',
+      before: 'Bán nhanh ',
+      bold: 'đồ không dùng tới',
       after: '',
-      subtitle: 'Đăng đồ cho thuê trong vài phút, tiền về ví sau mỗi đơn.',
+      subtitle: 'Đăng tin rao bán trong vài phút, kết nối trực tiếp với người mua.',
       front: Icons.inventory_2_rounded,
       back: Icons.account_balance_wallet_rounded,
     ),
     _OnboardingPageData(
-      before: 'Thuê ',
+      before: 'Giao dịch ',
       bold: 'an tâm',
-      after: ' với biên bản và tiền cọc',
+      after: ' và minh bạch',
       subtitle:
-          'Ảnh lúc giao, lúc nhận và tiền cọc giữ hộ giúp cả hai bên yên tâm.',
+          'Thông tin tình trạng rõ ràng, giá cả công khai giúp cả hai bên yên tâm.',
       front: Icons.verified_user_rounded,
       back: Icons.receipt_long_rounded,
     ),

@@ -12,11 +12,13 @@ namespace Project.Core.Models
 
         public string? KnownDefects { get; set; }
 
-        public bool RequireVerifiedRenter { get; set; }
+        public decimal Price { get; set; }
 
-        public decimal PricePerDay { get; set; }
+        public decimal? OriginalPrice { get; set; }
 
-        public decimal DepositAmount { get; set; }
+        public bool IsNegotiable { get; set; } = true;
+
+        public int Quantity { get; set; } = 1;
 
         public ItemCondition Condition { get; set; } = ItemCondition.LikeNew;
 
@@ -30,17 +32,15 @@ namespace Project.Core.Models
 
         public int DiscountPercent { get; set; }
 
-        public int DiscountMinDays { get; set; }
-
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // Foreign Keys
-        public string OwnerId { get; set; } = string.Empty;
+        public string SellerId { get; set; } = string.Empty;
 
         public int CategoryId { get; set; }
 
         // Navigation
-        public ApplicationUser Owner { get; set; } = null!;
+        public ApplicationUser Seller { get; set; } = null!;
 
         public Category Category { get; set; } = null!;
 

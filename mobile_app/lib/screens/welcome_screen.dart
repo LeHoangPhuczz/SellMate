@@ -18,7 +18,7 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              // Cụm Logo RentMate tối giản
+              // Cụm Logo SellMate tối giản
               Center(
                 child: Container(
                   width: 88,
@@ -43,7 +43,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               const Text(
-                'RentMate',
+                'SellMate',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 32,
@@ -53,7 +53,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Nền tảng thuê & cho thuê đồ dùng cá nhân',
+                'Nền tảng mua bán đồ dùng giữa các thành viên',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
               ),

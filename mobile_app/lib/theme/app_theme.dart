@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu sáng sạch, tối giản đồng bộ thiết kế Selmate / RentMate mẫu.
+/// Bảng màu sáng sạch, tối giản đồng bộ thiết kế SellMate.
 class AppColors {
   static const primary = Color(0xFF164234); // xanh rừng đậm chủ đạo
   static const primaryDark = Color(0xFF0F2E24);

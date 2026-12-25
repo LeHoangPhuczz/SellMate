@@ -14,6 +14,7 @@ namespace Project.Data.Context
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Item> Items => Set<Item>();
         public DbSet<ItemImage> ItemImages => Set<ItemImage>();
+        public DbSet<Order> Orders => Set<Order>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

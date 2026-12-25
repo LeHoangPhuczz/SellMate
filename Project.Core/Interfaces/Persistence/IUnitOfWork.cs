@@ -8,6 +8,7 @@ namespace Project.Core.Interfaces.Persistence
         IRepository<Category> Categories { get; }
         IRepository<Item> Items { get; }
         IRepository<ItemImage> ItemImages { get; }
+        IRepository<Order> Orders { get; }
 
         Task<int> SaveChangesAsync();
         Task BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted);

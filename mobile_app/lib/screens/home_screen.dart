@@ -4,6 +4,8 @@ import '../models/catalog_models.dart';
 import '../services/auth_service.dart';
 import '../services/catalog_service.dart';
 import '../theme/app_theme.dart';
+import 'create_item_screen.dart';
+import 'item_detail_screen.dart';
 import 'welcome_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -131,9 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     switch (_selectedSort) {
       case 'priceAsc':
-        filtered.sort((a, b) => a.pricePerDay.compareTo(b.pricePerDay));
+        filtered.sort((a, b) => a.price.compareTo(b.price));
       case 'priceDesc':
-        filtered.sort((a, b) => b.pricePerDay.compareTo(a.pricePerDay));
+        filtered.sort((a, b) => b.price.compareTo(a.price));
       case 'deals':
         filtered.sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
       default:
@@ -182,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Chọn khu vực nhận đồ',
+                'Chọn khu vực giao dịch',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -230,156 +232,38 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openItemPreview(ItemModel item) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 10,
-                    child: _NetworkOrFallbackImage(
-                      imageUrl: item.imageUrl,
-                      categoryName: item.categoryName,
-                      iconSize: 48,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _InfoPill(
-                      text: item.categoryName,
-                      bg: AppColors.tint,
-                      fg: AppColors.primary,
-                    ),
-                    _InfoPill(
-                      text: conditionLabel(item.condition),
-                      bg: AppColors.imageBg,
-                      fg: AppColors.ink,
-                    ),
-                    if (item.hasDeal)
-                      _InfoPill(
-                        text:
-                            'Giảm ${item.discountPercent}% từ ${item.discountMinDays} ngày',
-                        bg: AppColors.accentSoft,
-                        fg: AppColors.primaryDark,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  item.name,
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      formatVnd(item.pricePerDay),
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const Text(
-                      ' /ngày',
-                      style: TextStyle(fontSize: 13, color: AppColors.muted),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'Cọc: ${formatVnd(item.depositAmount)}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (item.locationText != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 16,
-                          color: AppColors.muted,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            item.locationText!,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.person_outline_rounded,
-                      size: 16,
-                      color: AppColors.muted,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Chủ đồ: ${item.ownerName}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-                if (item.description.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  const Divider(),
-                  const SizedBox(height: 12),
-                  Text(
-                    item.description,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Đóng'),
-                  ),
-                ),
-              ],
-            ),
-          ),
+  Future<void> _openItemDetail(ItemModel item) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)),
+    );
+    if (changed == true && mounted) {
+      await _load();
+    }
+  }
+
+  Future<void> _openCreateItem() async {
+    if (!_isLoggedIn) {
+      await _openAuth();
+      return;
+    }
+    if (_categories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Chưa tải được danh mục. Vui lòng thử lại.'),
         ),
+      );
+      return;
+    }
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateItemScreen(categories: _categories),
       ),
     );
+    if (created == true && mounted) {
+      await _load();
+    }
   }
 
   Future<void> _openAuth() async {
@@ -408,6 +292,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openCreateItem,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(
+          'Đăng bán',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primary,
@@ -417,7 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 12, bottom: 28),
             children: [
-              // 1. Header khu vực nhận đồ + nút tài khoản / đăng xuất
+              // 1. Header khu vực giao dịch + nút tài khoản / đăng xuất
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: pagePadding),
                 child: _buildHeader(),
@@ -442,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 4),
                     ],
                     const Text(
-                      'Thuê đồ gần bạn,\ndùng thật an tâm.',
+                      'Mua bán đồ gần bạn,\ngiao dịch thật an tâm.',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w600,
@@ -515,16 +409,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                       itemBuilder: (_, i) => _ProductCard(
                         item: filtered[i],
-                        onTap: () => _openItemPreview(filtered[i]),
+                        onTap: () => _openItemDetail(filtered[i]),
                       ),
                     ),
                   ),
 
-                // 5. Xu hướng trên RentMate (thẻ pill ngang danh mục)
+                // 5. Xu hướng trên SellMate (thẻ pill ngang danh mục)
                 if (_parentCategories.isNotEmpty) ...[
                   const SizedBox(height: 26),
                   const _SectionHeader(
-                    title: 'Xu hướng trên RentMate',
+                    title: 'Xu hướng trên SellMate',
                     size: 18,
                   ),
                   const SizedBox(height: 12),
@@ -568,7 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text(
-                        'Khu vực nhận đồ',
+                        'Khu vực giao dịch',
                         style: TextStyle(fontSize: 11, color: AppColors.muted),
                       ),
                       Row(
@@ -988,7 +882,9 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isNew = DateTime.now().difference(item.createdAt).inDays <= 7;
-    final badgeText = item.hasDeal
+    final badgeText = item.isSold
+        ? 'Đã bán'
+        : item.hasDeal
         ? '-${item.discountPercent}%'
         : isNew
         ? 'Mới đăng'
@@ -1077,7 +973,7 @@ class _ProductCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        formatVnd(item.pricePerDay),
+                        formatVnd(item.price),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1087,25 +983,27 @@ class _ProductCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.imageBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        '/ngày',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.muted,
+                    if (item.isNegotiable) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.imageBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'Thương lượng',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.muted,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -1144,29 +1042,6 @@ class _CircleActionButton extends StatelessWidget {
             child: Icon(icon, size: 20, color: AppColors.ink),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _InfoPill extends StatelessWidget {
-  final String text;
-  final Color bg;
-  final Color fg;
-
-  const _InfoPill({required this.text, required this.bg, required this.fg});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }

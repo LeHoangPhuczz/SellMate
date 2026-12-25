@@ -32,7 +32,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'RentMate',
+      title: 'SellMate',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: FutureBuilder<Widget>(

@@ -65,21 +65,21 @@ class ItemModel {
   final String? brand;
   final String description;
   final String? knownDefects;
-  final bool requireVerifiedRenter;
-  final num pricePerDay;
-  final num depositAmount;
+  final num price;
+  final num? originalPrice;
+  final bool isNegotiable;
+  final int quantity;
   final String condition;
   final String status;
   final String? province;
   final String? area;
   final int discountPercent;
-  final int discountMinDays;
   final int categoryId;
   final String categoryName;
-  final String ownerId;
-  final String ownerName;
-  final String? ownerAvatarUrl;
-  final int rentCount;
+  final String sellerId;
+  final String sellerName;
+  final String? sellerPhone;
+  final String? sellerAvatarUrl;
   final DateTime createdAt;
   final String? imageUrl;
   final List<ItemImageModel> images;
@@ -90,27 +90,28 @@ class ItemModel {
     this.brand,
     required this.description,
     this.knownDefects,
-    required this.requireVerifiedRenter,
-    required this.pricePerDay,
-    required this.depositAmount,
+    required this.price,
+    this.originalPrice,
+    required this.isNegotiable,
+    required this.quantity,
     required this.condition,
     required this.status,
     this.province,
     this.area,
     required this.discountPercent,
-    required this.discountMinDays,
     required this.categoryId,
     required this.categoryName,
-    required this.ownerId,
-    required this.ownerName,
-    this.ownerAvatarUrl,
-    required this.rentCount,
+    required this.sellerId,
+    required this.sellerName,
+    this.sellerPhone,
+    this.sellerAvatarUrl,
     required this.createdAt,
     this.imageUrl,
     required this.images,
   });
 
   bool get hasDeal => discountPercent > 0;
+  bool get isSold => status == 'Sold';
 
   String? get locationText {
     if (province == null || province!.isEmpty) return null;
@@ -125,21 +126,21 @@ class ItemModel {
       brand: json['brand'] as String?,
       description: (json['description'] ?? '') as String,
       knownDefects: json['knownDefects'] as String?,
-      requireVerifiedRenter: (json['requireVerifiedRenter'] ?? false) as bool,
-      pricePerDay: (json['pricePerDay'] ?? 0) as num,
-      depositAmount: (json['depositAmount'] ?? 0) as num,
+      price: (json['price'] ?? 0) as num,
+      originalPrice: json['originalPrice'] as num?,
+      isNegotiable: (json['isNegotiable'] ?? false) as bool,
+      quantity: ((json['quantity'] ?? 1) as num).toInt(),
       condition: (json['condition'] ?? '') as String,
       status: (json['status'] ?? '') as String,
       province: json['province'] as String?,
       area: json['area'] as String?,
       discountPercent: ((json['discountPercent'] ?? 0) as num).toInt(),
-      discountMinDays: ((json['discountMinDays'] ?? 0) as num).toInt(),
       categoryId: (json['categoryId'] as num).toInt(),
       categoryName: (json['categoryName'] ?? '') as String,
-      ownerId: (json['ownerId'] ?? '') as String,
-      ownerName: (json['ownerName'] ?? '') as String,
-      ownerAvatarUrl: resolveImageUrl(json['ownerAvatarUrl'] as String?),
-      rentCount: ((json['rentCount'] ?? 0) as num).toInt(),
+      sellerId: (json['sellerId'] ?? '') as String,
+      sellerName: (json['sellerName'] ?? '') as String,
+      sellerPhone: json['sellerPhone'] as String?,
+      sellerAvatarUrl: resolveImageUrl(json['sellerAvatarUrl'] as String?),
       createdAt:
           DateTime.tryParse((json['createdAt'] ?? '') as String) ??
           DateTime.now(),

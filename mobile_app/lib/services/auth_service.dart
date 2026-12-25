@@ -41,6 +41,7 @@ class AuthService {
       final data = jsonDecode(res.body) as Map<String, dynamic>;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('token', data['token'] ?? '');
+      await prefs.setString('userId', data['userId'] ?? '');
       await prefs.setString('fullName', data['fullName'] ?? '');
       await prefs.setString('email', data['email'] ?? '');
       return null; // Thành công
@@ -55,6 +56,18 @@ class AuthService {
     return token != null && token.isNotEmpty;
   }
 
+  static Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    return (token != null && token.isNotEmpty) ? token : null;
+  }
+
+  static Future<String?> getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = prefs.getString('userId');
+    return (id != null && id.isNotEmpty) ? id : null;
+  }
+
   static Future<String> getSavedName() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('fullName') ?? 'Người dùng';
@@ -63,8 +76,13 @@ class AuthService {
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
+    await prefs.remove('userId');
     await prefs.remove('fullName');
     await prefs.remove('email');
+  }
+
+  static String extractError(String body, String fallback) {
+    return _extractError(body, fallback);
   }
 
   static String _extractError(String body, String fallback) {

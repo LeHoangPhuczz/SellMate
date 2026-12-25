@@ -1,4 +1,4 @@
-# RentMate Mobile (CMP177)
+# SellMate Mobile (CMP177)
 
 ## Hướng dẫn chạy project sau khi clone/pull
 1. Copy `Project.Api/appsettings.example.json` thành `Project.Api/appsettings.json` (đổi `Server=.` thành `Server=.\SQLEXPRESS` nếu máy dùng SQL Express).

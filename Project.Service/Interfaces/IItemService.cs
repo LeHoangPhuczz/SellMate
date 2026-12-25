@@ -6,5 +6,6 @@ namespace Project.Service.Interfaces
     {
         Task<List<ItemDto>> GetAllAsync(int? categoryId = null, string? search = null, string? province = null);
         Task<ItemDto?> GetByIdAsync(int id);
+        Task<ItemDto> CreateAsync(string sellerId, CreateItemDto dto);
     }
 }

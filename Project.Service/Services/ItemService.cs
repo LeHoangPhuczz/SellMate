@@ -18,7 +18,7 @@ namespace Project.Service.Services
         }
 
         private static readonly Expression<Func<Item, bool>> IsPublic =
-            i => i.Status == ItemStatus.Available || i.Status == ItemStatus.Rented;
+            i => i.Status == ItemStatus.Available || i.Status == ItemStatus.Sold;
 
         private static readonly Expression<Func<Item, ItemDto>> ToDto = i => new ItemDto
         {
@@ -27,22 +27,22 @@ namespace Project.Service.Services
             Brand = i.Brand,
             Description = i.Description,
             KnownDefects = i.KnownDefects,
-            RequireVerifiedRenter = i.RequireVerifiedRenter,
-            PricePerDay = i.PricePerDay,
-            DepositAmount = i.DepositAmount,
+            Price = i.Price,
+            OriginalPrice = i.OriginalPrice,
+            IsNegotiable = i.IsNegotiable,
+            Quantity = i.Quantity,
             Condition = i.Condition.ToString(),
             Status = i.Status.ToString(),
             RejectionReason = i.RejectionReason,
             Province = i.Province,
             Area = i.Area,
             DiscountPercent = i.DiscountPercent,
-            DiscountMinDays = i.DiscountMinDays,
             CategoryId = i.CategoryId,
             CategoryName = i.Category.CategoryName,
-            OwnerId = i.OwnerId,
-            OwnerName = i.Owner.FullName,
-            OwnerAvatarUrl = i.Owner.AvatarUrl,
-            RentCount = 0,
+            SellerId = i.SellerId,
+            SellerName = i.Seller.FullName,
+            SellerPhone = i.Seller.PhoneNumber,
+            SellerAvatarUrl = i.Seller.AvatarUrl,
             CreatedAt = i.CreatedAt,
             ImageUrl = i.Images
                 .OrderByDescending(img => img.IsPrimary).ThenBy(img => img.Id)
@@ -98,6 +98,72 @@ namespace Project.Service.Services
                 .Where(i => i.Id == id)
                 .Select(ToDto)
                 .FirstOrDefaultAsync();
+        }
+
+        public async Task<ItemDto> CreateAsync(string sellerId, CreateItemDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.ItemName))
+                throw new ArgumentException("Vui lòng nhập tên sản phẩm.");
+
+            if (dto.Price <= 0)
+                throw new ArgumentException("Giá bán phải lớn hơn 0.");
+
+            if (dto.Quantity < 1)
+                throw new ArgumentException("Số lượng phải từ 1 trở lên.");
+
+            if (!await _unitOfWork.Categories.ExistsAsync(dto.CategoryId))
+                throw new ArgumentException("Danh mục không tồn tại.");
+
+            int discountPercent = 0;
+            decimal? originalPrice = dto.OriginalPrice;
+            if (originalPrice.HasValue && originalPrice.Value > dto.Price)
+            {
+                discountPercent = (int)Math.Round(
+                    (originalPrice.Value - dto.Price) / originalPrice.Value * 100m);
+            }
+            else
+            {
+                originalPrice = null;
+            }
+
+            var now = DateTime.UtcNow;
+            var item = new Item
+            {
+                ItemName = dto.ItemName.Trim(),
+                Brand = string.IsNullOrWhiteSpace(dto.Brand) ? null : dto.Brand.Trim(),
+                Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),
+                KnownDefects = string.IsNullOrWhiteSpace(dto.KnownDefects) ? null : dto.KnownDefects.Trim(),
+                Price = dto.Price,
+                OriginalPrice = originalPrice,
+                DiscountPercent = discountPercent,
+                IsNegotiable = dto.IsNegotiable,
+                Quantity = dto.Quantity,
+                Condition = dto.Condition,
+                Status = ItemStatus.Available,
+                Province = string.IsNullOrWhiteSpace(dto.Province) ? null : dto.Province.Trim(),
+                Area = string.IsNullOrWhiteSpace(dto.Area) ? null : dto.Area.Trim(),
+                CategoryId = dto.CategoryId,
+                SellerId = sellerId,
+                CreatedAt = now
+            };
+
+            if (!string.IsNullOrWhiteSpace(dto.ImageUrl))
+            {
+                item.Images.Add(new ItemImage
+                {
+                    ImageUrl = dto.ImageUrl.Trim(),
+                    IsPrimary = true,
+                    CreatedAt = now
+                });
+            }
+
+            await _unitOfWork.Items.AddAsync(item);
+            await _unitOfWork.SaveChangesAsync();
+
+            return await _unitOfWork.Items
+                .BuildQuery(i => i.Id == item.Id)
+                .Select(ToDto)
+                .FirstAsync();
         }
     }
 }
