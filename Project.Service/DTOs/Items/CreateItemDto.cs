@@ -38,7 +38,6 @@ namespace Project.Service.DTOs.Items
         [Required(ErrorMessage = "Vui lòng chọn danh mục.")]
         public int CategoryId { get; set; }
 
-        [MaxLength(500)]
-        public string? ImageUrl { get; set; }
+        public List<string> ImageUrls { get; set; } = new();
     }
 }

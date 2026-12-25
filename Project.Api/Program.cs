@@ -67,6 +67,7 @@ var app = builder.Build();
 await DbSeeder.SeedAsync(app.Services);
 
 // Không bật UseHttpsRedirection ở local để máy ảo Android gọi HTTP (10.0.2.2) không bị lỗi SSL
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -489,3 +489,5 @@ mobile_app/.dart_tool/
 Project.Api/appsettings.json
 Project.Api/appsettings.Development.json
 mobile_app/android/build/
+
+Project.Api/wwwroot/uploads/

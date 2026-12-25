@@ -57,6 +57,44 @@ class CatalogService {
     return ItemModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
+  static Future<List<String>> uploadImages(List<String> filePaths) async {
+    if (filePaths.isEmpty) return [];
+
+    final token = await AuthService.getToken();
+    if (token == null) {
+      throw Exception('Vui lòng đăng nhập để tải ảnh lên.');
+    }
+
+    final uri = Uri.parse('${AuthService.baseUrl}/api/items/upload-images');
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['Authorization'] = 'Bearer $token';
+
+    for (final path in filePaths.take(10)) {
+      request.files.add(await http.MultipartFile.fromPath('files', path));
+    }
+
+    final streamed = await request.send();
+    final res = await http.Response.fromStream(streamed);
+
+    if (res.statusCode == 401) {
+      throw Exception('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+    }
+    if (res.statusCode != 200) {
+      throw Exception(
+        AuthService.extractError(
+          res.body,
+          'Không thể tải ảnh lên (${res.statusCode}).',
+        ),
+      );
+    }
+
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final urls = (decoded['imageUrls'] as List<dynamic>? ?? [])
+        .map((e) => e.toString())
+        .toList();
+    return urls;
+  }
+
   static Future<ItemModel> createItem({
     required String itemName,
     String? brand,
@@ -70,7 +108,7 @@ class CatalogService {
     String? province,
     String? area,
     required int categoryId,
-    String? imageUrl,
+    List<String> imageUrls = const [],
   }) async {
     final token = await AuthService.getToken();
     if (token == null) {
@@ -98,7 +136,7 @@ class CatalogService {
         'province': province?.trim().isEmpty == true ? null : province?.trim(),
         'area': area?.trim().isEmpty == true ? null : area?.trim(),
         'categoryId': categoryId,
-        'imageUrl': imageUrl?.trim().isEmpty == true ? null : imageUrl?.trim(),
+        'imageUrls': imageUrls,
       }),
     );
 

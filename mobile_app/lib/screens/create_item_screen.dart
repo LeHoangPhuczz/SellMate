@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/catalog_models.dart';
 import '../services/catalog_service.dart';
@@ -14,7 +17,11 @@ class CreateItemScreen extends StatefulWidget {
 }
 
 class _CreateItemScreenState extends State<CreateItemScreen> {
+  static const int _maxImages = 10;
+
   final _formKey = GlobalKey<FormState>();
+  final _picker = ImagePicker();
+
   final _nameCtrl = TextEditingController();
   final _brandCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
@@ -22,9 +29,10 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
   final _quantityCtrl = TextEditingController(text: '1');
   final _provinceCtrl = TextEditingController();
   final _areaCtrl = TextEditingController();
-  final _imageUrlCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _defectsCtrl = TextEditingController();
+
+  final List<XFile> _selectedImages = [];
 
   int? _selectedCategoryId;
   int _condition = 2; // 1=New, 2=LikeNew, 3=Good, 4=Fair, 5=Damaged
@@ -62,7 +70,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     _quantityCtrl.dispose();
     _provinceCtrl.dispose();
     _areaCtrl.dispose();
-    _imageUrlCtrl.dispose();
     _descCtrl.dispose();
     _defectsCtrl.dispose();
     super.dispose();
@@ -72,6 +79,125 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     final cleaned = text.replaceAll(RegExp(r'[^0-9]'), '');
     if (cleaned.isEmpty) return null;
     return num.tryParse(cleaned);
+  }
+
+  Future<void> _showImageSourceSheet() async {
+    final remaining = _maxImages - _selectedImages.length;
+    if (remaining <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bạn chỉ có thể chọn tối đa $_maxImages ảnh.'),
+        ),
+      );
+      return;
+    }
+
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Thêm ảnh sản phẩm (còn tối đa $remaining ảnh)',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.tint,
+                  child: Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primary,
+                  ),
+                ),
+                title: const Text('Chọn từ thư viện ảnh'),
+                subtitle: const Text('Có thể chọn nhiều ảnh cùng lúc'),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.tint,
+                  child: Icon(
+                    Icons.photo_camera_outlined,
+                    color: AppColors.primary,
+                  ),
+                ),
+                title: const Text('Chụp ảnh mới'),
+                subtitle: const Text('Mở camera chụp trực tiếp'),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (source == null || !mounted) return;
+
+    try {
+      if (source == 'camera') {
+        final photo = await _picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 85,
+          maxWidth: 1600,
+        );
+        if (photo != null && mounted) {
+          setState(() => _selectedImages.add(photo));
+        }
+      } else {
+        if (remaining == 1) {
+          final photo = await _picker.pickImage(
+            source: ImageSource.gallery,
+            imageQuality: 85,
+            maxWidth: 1600,
+          );
+          if (photo != null && mounted) {
+            setState(() => _selectedImages.add(photo));
+          }
+        } else {
+          final picked = await _picker.pickMultiImage(
+            limit: remaining,
+            imageQuality: 85,
+            maxWidth: 1600,
+          );
+          if (picked.isNotEmpty && mounted) {
+            final toAdd = picked.take(remaining).toList();
+            setState(() => _selectedImages.addAll(toAdd));
+            if (picked.length > remaining) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Chỉ lấy tối đa $_maxImages ảnh cho mỗi sản phẩm.',
+                  ),
+                ),
+              );
+            }
+          }
+        }
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể chọn ảnh: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  void _removeImage(int index) {
+    setState(() => _selectedImages.removeAt(index));
   }
 
   Future<void> _submit() async {
@@ -102,6 +228,13 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
 
     setState(() => _submitting = true);
     try {
+      List<String> uploadedUrls = [];
+      if (_selectedImages.isNotEmpty) {
+        uploadedUrls = await CatalogService.uploadImages(
+          _selectedImages.map((e) => e.path).toList(),
+        );
+      }
+
       await CatalogService.createItem(
         itemName: _nameCtrl.text,
         brand: _brandCtrl.text,
@@ -115,7 +248,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         province: _provinceCtrl.text,
         area: _areaCtrl.text,
         categoryId: _selectedCategoryId!,
-        imageUrl: _imageUrlCtrl.text,
+        imageUrls: uploadedUrls,
       );
 
       if (!mounted) return;
@@ -156,10 +289,199 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     );
   }
 
+  Widget _buildImagePickerSection() {
+    final canAddMore = _selectedImages.length < _maxImages;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Hình ảnh sản phẩm',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${_selectedImages.length}/$_maxImages ảnh',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.link,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Ảnh đầu tiên sẽ được dùng làm ảnh bìa hiển thị.',
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          if (_selectedImages.isEmpty)
+            InkWell(
+              onTap: _submitting ? null : _showImageSourceSheet,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 120,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 36,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Tải ảnh từ máy lên',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tối đa $_maxImages ảnh (JPG, PNG, WEBP)',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              height: 104,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _selectedImages.length + (canAddMore ? 1 : 0),
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (_, i) {
+                  if (canAddMore && i == _selectedImages.length) {
+                    return InkWell(
+                      onTap: _submitting ? null : _showImageSourceSheet,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: 104,
+                        height: 104,
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 26,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Thêm ảnh',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  final file = _selectedImages[i];
+                  return Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.file(
+                          File(file.path),
+                          width: 104,
+                          height: 104,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      if (i == 0)
+                        Positioned(
+                          left: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Ảnh bìa',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: GestureDetector(
+                          onTap: _submitting ? null : () => _removeImage(i),
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: const BoxDecoration(
+                              color: Colors.black54,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cats = _selectableCategories;
-    final previewUrl = _imageUrlCtrl.text.trim();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -174,6 +496,8 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(pagePadding, 10, pagePadding, 32),
           children: [
+            _buildImagePickerSection(),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _nameCtrl,
               decoration: _inputDecoration(
@@ -307,37 +631,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _imageUrlCtrl,
-              onChanged: (_) => setState(() {}),
-              decoration: _inputDecoration(
-                'Link ảnh sản phẩm (URL, tùy chọn)',
-                hint: 'https://...',
-              ),
-            ),
-            if (previewUrl.startsWith('http://') ||
-                previewUrl.startsWith('https://')) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Image.network(
-                    previewUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      color: AppColors.imageBg,
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'Không tải được ảnh xem trước',
-                        style: TextStyle(fontSize: 12, color: AppColors.muted),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(height: 14),
             TextFormField(
               controller: _descCtrl,

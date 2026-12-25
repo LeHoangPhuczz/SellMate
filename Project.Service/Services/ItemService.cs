@@ -147,12 +147,18 @@ namespace Project.Service.Services
                 CreatedAt = now
             };
 
-            if (!string.IsNullOrWhiteSpace(dto.ImageUrl))
+            var validImageUrls = (dto.ImageUrls ?? new List<string>())
+                .Where(u => !string.IsNullOrWhiteSpace(u))
+                .Select(u => u.Trim())
+                .Take(10)
+                .ToList();
+
+            for (int idx = 0; idx < validImageUrls.Count; idx++)
             {
                 item.Images.Add(new ItemImage
                 {
-                    ImageUrl = dto.ImageUrl.Trim(),
-                    IsPrimary = true,
+                    ImageUrl = validImageUrls[idx],
+                    IsPrimary = idx == 0,
                     CreatedAt = now
                 });
             }

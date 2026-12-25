@@ -10,11 +10,20 @@ namespace Project.Api.Controllers
     [ApiController]
     public class ItemsController : ControllerBase
     {
-        private readonly IItemService _itemService;
+        private const int MaxImagesPerUpload = 10;
+        private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10MB
+        private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic"
+        };
 
-        public ItemsController(IItemService itemService)
+        private readonly IItemService _itemService;
+        private readonly IWebHostEnvironment _env;
+
+        public ItemsController(IItemService itemService, IWebHostEnvironment env)
         {
             _itemService = itemService;
+            _env = env;
         }
 
         // GET: api/items?categoryId=&search=&province=
@@ -56,6 +65,53 @@ namespace Project.Api.Controllers
             {
                 return BadRequest(ex.Message);
             }
+        }
+
+        // POST: api/items/upload-images
+        [Authorize]
+        [HttpPost("upload-images")]
+        [RequestSizeLimit(100 * 1024 * 1024)]
+        public async Task<IActionResult> UploadImages([FromForm] List<IFormFile> files)
+        {
+            if (files == null || files.Count == 0)
+                return BadRequest("Vui lòng chọn ít nhất 1 ảnh.");
+
+            if (files.Count > MaxImagesPerUpload)
+                return BadRequest($"Chỉ được tải lên tối đa {MaxImagesPerUpload} ảnh.");
+
+            var webRoot = _env.WebRootPath;
+            if (string.IsNullOrWhiteSpace(webRoot))
+                webRoot = Path.Combine(_env.ContentRootPath, "wwwroot");
+
+            var uploadDir = Path.Combine(webRoot, "uploads", "items");
+            Directory.CreateDirectory(uploadDir);
+
+            var imageUrls = new List<string>();
+            foreach (var file in files)
+            {
+                if (file.Length <= 0)
+                    continue;
+
+                if (file.Length > MaxFileSizeBytes)
+                    return BadRequest($"Ảnh '{file.FileName}' vượt quá dung lượng tối đa 10MB.");
+
+                var ext = Path.GetExtension(file.FileName);
+                if (string.IsNullOrWhiteSpace(ext) || !AllowedExtensions.Contains(ext))
+                    return BadRequest($"Định dạng ảnh '{file.FileName}' không được hỗ trợ.");
+
+                var fileName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+                var fullPath = Path.Combine(uploadDir, fileName);
+
+                await using var stream = new FileStream(fullPath, FileMode.Create);
+                await file.CopyToAsync(stream);
+
+                imageUrls.Add($"/uploads/items/{fileName}");
+            }
+
+            if (imageUrls.Count == 0)
+                return BadRequest("Không có ảnh hợp lệ để tải lên.");
+
+            return Ok(new { imageUrls });
         }
     }
 }
