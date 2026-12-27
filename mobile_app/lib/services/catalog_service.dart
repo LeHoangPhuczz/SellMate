@@ -4,6 +4,13 @@ import '../models/catalog_models.dart';
 import 'auth_service.dart';
 
 class CatalogService {
+  static String toRelativeUrl(String url) {
+    if (url.startsWith(AuthService.baseUrl)) {
+      return url.substring(AuthService.baseUrl.length);
+    }
+    return url;
+  }
+
   static Future<List<CategoryModel>> getCategories() async {
     final res = await http.get(
       Uri.parse('${AuthService.baseUrl}/api/categories'),
@@ -21,6 +28,7 @@ class CatalogService {
     int? categoryId,
     String? search,
     String? province,
+    String? sellerId,
   }) async {
     final queryParams = <String, String>{};
     if (categoryId != null) queryParams['categoryId'] = categoryId.toString();
@@ -30,6 +38,9 @@ class CatalogService {
     if (province != null && province.trim().isNotEmpty) {
       queryParams['province'] = province.trim();
     }
+    if (sellerId != null && sellerId.trim().isNotEmpty) {
+      queryParams['sellerId'] = sellerId.trim();
+    }
 
     final uri = Uri.parse('${AuthService.baseUrl}/api/items').replace(
       queryParameters: queryParams.isEmpty ? null : queryParams,
@@ -38,6 +49,30 @@ class CatalogService {
     if (res.statusCode != 200) {
       throw Exception('Không tải được danh sách sản phẩm (${res.statusCode}).');
     }
+    final list = jsonDecode(res.body) as List<dynamic>;
+    return list
+        .map((e) => ItemModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Future<List<ItemModel>> getMyItems() async {
+    final token = await AuthService.getToken();
+    if (token == null) {
+      throw Exception('Vui lòng đăng nhập để xem tin đăng của bạn.');
+    }
+
+    final res = await http.get(
+      Uri.parse('${AuthService.baseUrl}/api/items/my'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (res.statusCode == 401) {
+      throw Exception('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+    }
+    if (res.statusCode != 200) {
+      throw Exception('Không tải được tin đăng của bạn (${res.statusCode}).');
+    }
+
     final list = jsonDecode(res.body) as List<dynamic>;
     return list
         .map((e) => ItemModel.fromJson(e as Map<String, dynamic>))
@@ -136,7 +171,7 @@ class CatalogService {
         'province': province?.trim().isEmpty == true ? null : province?.trim(),
         'area': area?.trim().isEmpty == true ? null : area?.trim(),
         'categoryId': categoryId,
-        'imageUrls': imageUrls,
+        'imageUrls': imageUrls.map(toRelativeUrl).toList(),
       }),
     );
 
@@ -153,5 +188,94 @@ class CatalogService {
     }
 
     return ItemModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  static Future<ItemModel> updateItem({
+    required int itemId,
+    required String itemName,
+    String? brand,
+    String? description,
+    String? knownDefects,
+    required num price,
+    num? originalPrice,
+    required bool isNegotiable,
+    required int quantity,
+    required int condition,
+    String? province,
+    String? area,
+    required int categoryId,
+    required List<String> imageUrls,
+  }) async {
+    final token = await AuthService.getToken();
+    if (token == null) {
+      throw Exception('Vui lòng đăng nhập để chỉnh sửa tin đăng.');
+    }
+
+    final res = await http.put(
+      Uri.parse('${AuthService.baseUrl}/api/items/$itemId'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'itemName': itemName.trim(),
+        'brand': brand?.trim().isEmpty == true ? null : brand?.trim(),
+        'description':
+            description?.trim().isEmpty == true ? null : description?.trim(),
+        'knownDefects':
+            knownDefects?.trim().isEmpty == true ? null : knownDefects?.trim(),
+        'price': price,
+        'originalPrice': originalPrice,
+        'isNegotiable': isNegotiable,
+        'quantity': quantity,
+        'condition': condition,
+        'province': province?.trim().isEmpty == true ? null : province?.trim(),
+        'area': area?.trim().isEmpty == true ? null : area?.trim(),
+        'categoryId': categoryId,
+        'imageUrls': imageUrls.map(toRelativeUrl).toList(),
+      }),
+    );
+
+    if (res.statusCode != 200) {
+      throw Exception(
+        AuthService.extractError(res.body, 'Không thể cập nhật tin đăng.'),
+      );
+    }
+
+    return ItemModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  static Future<ItemModel> toggleVisibility(int itemId) async {
+    final token = await AuthService.getToken();
+    if (token == null) throw Exception('Vui lòng đăng nhập.');
+
+    final res = await http.patch(
+      Uri.parse('${AuthService.baseUrl}/api/items/$itemId/toggle-visibility'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (res.statusCode != 200) {
+      throw Exception(
+        AuthService.extractError(res.body, 'Không thể đổi trạng thái tin.'),
+      );
+    }
+
+    return ItemModel.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  static Future<void> deleteItem(int itemId) async {
+    final token = await AuthService.getToken();
+    if (token == null) throw Exception('Vui lòng đăng nhập.');
+
+    final res = await http.delete(
+      Uri.parse('${AuthService.baseUrl}/api/items/$itemId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (res.statusCode != 200) {
+      throw Exception(
+        AuthService.extractError(res.body, 'Không thể xóa tin đăng.'),
+      );
+    }
   }
 }

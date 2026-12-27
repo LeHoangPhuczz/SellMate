@@ -16,15 +16,29 @@ namespace Project.Core.Models
 
         public decimal TotalPrice { get; set; }
 
+        public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cod;
+
+        public bool IsPaid { get; set; }
+
         public string? ShippingAddress { get; set; }
 
         public string? BuyerPhone { get; set; }
 
         public string? Note { get; set; }
 
+        public string? CancelReason { get; set; }
+
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public DateTime? ConfirmedAt { get; set; }
+
+        public DateTime? ShippedAt { get; set; }
+
+        public DateTime? CompletedAt { get; set; }
+
+        public DateTime? CancelledAt { get; set; }
 
         // Navigation
         public Item Item { get; set; } = null!;

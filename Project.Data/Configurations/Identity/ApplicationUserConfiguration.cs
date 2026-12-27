@@ -10,6 +10,9 @@ namespace Project.Data.Configurations.Identity
         {
             builder.Property(u => u.FullName).HasMaxLength(150);
             builder.Property(u => u.PhoneNumber).HasMaxLength(20);
+            builder.Property(u => u.AvatarUrl).HasMaxLength(500);
+            builder.Property(u => u.Adress).HasMaxLength(300);
+            builder.Property(u => u.Bio).HasMaxLength(500);
 
             // Mỗi SĐT chỉ thuộc 1 tài khoản (bỏ qua các dòng null)
             builder.HasIndex(u => u.PhoneNumber)

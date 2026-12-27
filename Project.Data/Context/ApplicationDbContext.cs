@@ -15,6 +15,9 @@ namespace Project.Data.Context
         public DbSet<Item> Items => Set<Item>();
         public DbSet<ItemImage> ItemImages => Set<ItemImage>();
         public DbSet<Order> Orders => Set<Order>();
+        public DbSet<Favorite> Favorites => Set<Favorite>();
+        public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
+        public DbSet<Review> Reviews => Set<Review>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

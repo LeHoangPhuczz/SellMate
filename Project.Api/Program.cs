@@ -51,19 +51,22 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// 4. Đăng ký DI
+// 4. Đăng ký DI trực tiếp trong Program.cs
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IFavoriteService, FavoriteService>();
+builder.Services.AddScoped<IWalletService, WalletService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 builder.Services.AddControllers();
 
 var app = builder.Build();
 
-// Tự động tạo tài khoản mẫu nếu database chưa có dữ liệu
+// Tự động tạo tài khoản & danh mục mẫu nếu database chưa có dữ liệu
 await DbSeeder.SeedAsync(app.Services);
 
 // Không bật UseHttpsRedirection ở local để máy ảo Android gọi HTTP (10.0.2.2) không bị lỗi SSL

@@ -5,6 +5,7 @@ namespace Project.Core.Enums
         Pending = 1,
         Confirmed = 2,
         Completed = 3,
-        Cancelled = 4
+        Cancelled = 4,
+        Shipping = 5
     }
 }

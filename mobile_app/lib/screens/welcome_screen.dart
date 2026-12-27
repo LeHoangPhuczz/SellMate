@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'login_screen.dart';
+import 'main_shell.dart';
 import 'register_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -7,10 +9,12 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFFFF5A1F);
-
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        automaticallyImplyLeading: Navigator.canPop(context),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -18,17 +22,16 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              // Cụm Logo SellMate tối giản
               Center(
                 child: Container(
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: primary,
-                    borderRadius: BorderRadius.circular(24),
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(26),
                     boxShadow: [
                       BoxShadow(
-                        color: primary.withValues(alpha: 0.28),
+                        color: AppColors.primary.withValues(alpha: 0.25),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -49,13 +52,14 @@ class WelcomeScreen extends StatelessWidget {
                   fontSize: 32,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Nền tảng mua bán đồ dùng giữa các thành viên',
+              const Text(
+                'Ứng dụng mua bán đồ dùng cá nhân an tâm, tiện lợi',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
               ),
               const Spacer(),
               FilledButton(
@@ -65,17 +69,7 @@ class WelcomeScreen extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const LoginScreen()),
                   );
                 },
-                style: FilledButton.styleFrom(
-                  backgroundColor: primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'Đăng nhập',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
+                child: const Text('Đăng nhập'),
               ),
               const SizedBox(height: 12),
               OutlinedButton(
@@ -85,20 +79,25 @@ class WelcomeScreen extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const RegisterScreen()),
                   );
                 },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: primary,
-                  side: const BorderSide(color: primary),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                child: const Text('Tạo tài khoản mới'),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () {
+                  if (Navigator.canPop(context)) {
+                    Navigator.pop(context);
+                  } else {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MainShell()),
+                    );
+                  }
+                },
                 child: const Text(
-                  'Tạo tài khoản mới',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  'Xem trước với tư cách khách',
+                  style: TextStyle(color: AppColors.muted),
                 ),
               ),
-              const SizedBox(height: 16),
             ],
           ),
         ),

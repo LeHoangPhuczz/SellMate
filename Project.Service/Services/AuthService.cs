@@ -106,5 +106,87 @@ namespace Project.Service.Services
                 }
             };
         }
+
+        public async Task<UserProfileDto?> GetProfileAsync(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null)
+                return null;
+
+            var balance = await _unitOfWork.WalletTransactions
+                .BuildQuery(w => w.UserId == userId)
+                .SumAsync(w => (decimal?)w.Amount) ?? 0m;
+
+            var activeItems = await _unitOfWork.Items
+                .BuildQuery(i => i.SellerId == userId && i.Status == ItemStatus.Available)
+                .CountAsync();
+
+            var soldOrders = await _unitOfWork.Orders
+                .BuildQuery(o => o.SellerId == userId && o.Status == OrderStatus.Completed)
+                .CountAsync();
+
+            var pendingSales = await _unitOfWork.Orders
+                .BuildQuery(o => o.SellerId == userId &&
+                    (o.Status == OrderStatus.Pending || o.Status == OrderStatus.Confirmed))
+                .CountAsync();
+
+            var purchaseOrders = await _unitOfWork.Orders
+                .BuildQuery(o => o.BuyerId == userId)
+                .CountAsync();
+
+            var favoritesCount = await _unitOfWork.Favorites
+                .BuildQuery(f => f.UserId == userId)
+                .CountAsync();
+
+            return new UserProfileDto
+            {
+                UserId = user.Id,
+                FullName = user.FullName,
+                Email = user.Email ?? string.Empty,
+                PhoneNumber = user.PhoneNumber,
+                Address = user.Adress,
+                Bio = user.Bio,
+                AvatarUrl = user.AvatarUrl,
+                CreatedAt = user.CreatedAt,
+                WalletBalance = balance,
+                ActiveItemsCount = activeItems,
+                SoldOrdersCount = soldOrders,
+                PendingSalesCount = pendingSales,
+                PurchaseOrdersCount = purchaseOrders,
+                FavoritesCount = favoritesCount
+            };
+        }
+
+        public async Task<UserProfileDto> UpdateProfileAsync(string userId, UpdateProfileDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId)
+                ?? throw new ArgumentException("Không tìm thấy tài khoản.");
+
+            if (string.IsNullOrWhiteSpace(dto.FullName))
+                throw new ArgumentException("Vui lòng nhập họ và tên.");
+
+            if (!string.IsNullOrWhiteSpace(dto.PhoneNumber))
+            {
+                var phone = dto.PhoneNumber.Trim();
+                bool duplicatePhone = await _userManager.Users
+                    .AnyAsync(u => u.Id != userId && u.PhoneNumber == phone);
+                if (duplicatePhone)
+                    throw new ArgumentException("Số điện thoại này đã được dùng bởi tài khoản khác.");
+
+                user.PhoneNumber = phone;
+            }
+
+            user.FullName = dto.FullName.Trim();
+            user.Adress = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim();
+            user.Bio = string.IsNullOrWhiteSpace(dto.Bio) ? null : dto.Bio.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.AvatarUrl))
+                user.AvatarUrl = dto.AvatarUrl.Trim();
+
+            var res = await _userManager.UpdateAsync(user);
+            if (!res.Succeeded)
+                throw new ArgumentException(string.Join("; ", res.Errors.Select(e => e.Description)));
+
+            return (await GetProfileAsync(userId))!;
+        }
     }
 }

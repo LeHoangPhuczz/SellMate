@@ -9,8 +9,13 @@ import '../theme/app_theme.dart';
 
 class CreateItemScreen extends StatefulWidget {
   final List<CategoryModel> categories;
+  final ItemModel? editingItem;
 
-  const CreateItemScreen({super.key, required this.categories});
+  const CreateItemScreen({
+    super.key,
+    required this.categories,
+    this.editingItem,
+  });
 
   @override
   State<CreateItemScreen> createState() => _CreateItemScreenState();
@@ -32,12 +37,15 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
   final _descCtrl = TextEditingController();
   final _defectsCtrl = TextEditingController();
 
+  final List<String> _existingImageUrls = [];
   final List<XFile> _selectedImages = [];
 
   int? _selectedCategoryId;
   int _condition = 2; // 1=New, 2=LikeNew, 3=Good, 4=Fair, 5=Damaged
   bool _isNegotiable = true;
   bool _submitting = false;
+
+  bool get _isEdit => widget.editingItem != null;
 
   static const _conditions = <(int, String)>[
     (1, 'Mới 100%'),
@@ -48,15 +56,52 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
   ];
 
   List<CategoryModel> get _selectableCategories {
-    final children = widget.categories.where((c) => c.parentId != null).toList();
+    final children =
+        widget.categories.where((c) => c.parentId != null).toList();
     return children.isNotEmpty ? children : widget.categories;
   }
+
+  int _conditionFromName(String cond) => switch (cond) {
+    'New' => 1,
+    'LikeNew' => 2,
+    'Good' => 3,
+    'Fair' => 4,
+    'Damaged' => 5,
+    _ => 2,
+  };
 
   @override
   void initState() {
     super.initState();
     final cats = _selectableCategories;
-    if (cats.isNotEmpty) {
+    final edit = widget.editingItem;
+    if (edit != null) {
+      _nameCtrl.text = edit.name;
+      _brandCtrl.text = edit.brand ?? '';
+      _priceCtrl.text = edit.price.round().toString();
+      if (edit.originalPrice != null) {
+        _originalPriceCtrl.text = edit.originalPrice!.round().toString();
+      }
+      _quantityCtrl.text =
+          (edit.quantity > 0 ? edit.quantity : 1).toString();
+      _provinceCtrl.text = edit.province ?? '';
+      _areaCtrl.text = edit.area ?? '';
+      _descCtrl.text = edit.description;
+      _defectsCtrl.text = edit.knownDefects ?? '';
+      _isNegotiable = edit.isNegotiable;
+      _condition = _conditionFromName(edit.condition);
+      _selectedCategoryId = cats.any((c) => c.id == edit.categoryId)
+          ? edit.categoryId
+          : (cats.isNotEmpty ? cats.first.id : edit.categoryId);
+      for (final img in edit.images) {
+        if (img.imageUrl.isNotEmpty) _existingImageUrls.add(img.imageUrl);
+      }
+      if (_existingImageUrls.isEmpty &&
+          edit.imageUrl != null &&
+          edit.imageUrl!.isNotEmpty) {
+        _existingImageUrls.add(edit.imageUrl!);
+      }
+    } else if (cats.isNotEmpty) {
       _selectedCategoryId = cats.first.id;
     }
   }
@@ -75,6 +120,8 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     super.dispose();
   }
 
+  int get _totalImages => _existingImageUrls.length + _selectedImages.length;
+
   num? _parseMoney(String text) {
     final cleaned = text.replaceAll(RegExp(r'[^0-9]'), '');
     if (cleaned.isEmpty) return null;
@@ -82,7 +129,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
   }
 
   Future<void> _showImageSourceSheet() async {
-    final remaining = _maxImages - _selectedImages.length;
+    final remaining = _maxImages - _totalImages;
     if (remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -173,15 +220,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
           if (picked.isNotEmpty && mounted) {
             final toAdd = picked.take(remaining).toList();
             setState(() => _selectedImages.addAll(toAdd));
-            if (picked.length > remaining) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Chỉ lấy tối đa $_maxImages ảnh cho mỗi sản phẩm.',
-                  ),
-                ),
-              );
-            }
           }
         }
       }
@@ -194,10 +232,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         ),
       );
     }
-  }
-
-  void _removeImage(int index) {
-    setState(() => _selectedImages.removeAt(index));
   }
 
   Future<void> _submit() async {
@@ -226,35 +260,62 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     final originalPrice = _parseMoney(_originalPriceCtrl.text);
     final quantity = int.tryParse(_quantityCtrl.text.trim()) ?? 1;
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+    });
     try {
-      List<String> uploadedUrls = [];
+      List<String> newlyUploaded = [];
       if (_selectedImages.isNotEmpty) {
-        uploadedUrls = await CatalogService.uploadImages(
+        newlyUploaded = await CatalogService.uploadImages(
           _selectedImages.map((e) => e.path).toList(),
         );
       }
 
-      await CatalogService.createItem(
-        itemName: _nameCtrl.text,
-        brand: _brandCtrl.text,
-        description: _descCtrl.text,
-        knownDefects: _defectsCtrl.text,
-        price: price,
-        originalPrice: originalPrice,
-        isNegotiable: _isNegotiable,
-        quantity: quantity < 1 ? 1 : quantity,
-        condition: _condition,
-        province: _provinceCtrl.text,
-        area: _areaCtrl.text,
-        categoryId: _selectedCategoryId!,
-        imageUrls: uploadedUrls,
-      );
+      final allImageUrls = [..._existingImageUrls, ...newlyUploaded];
+
+      if (_isEdit) {
+        await CatalogService.updateItem(
+          itemId: widget.editingItem!.id,
+          itemName: _nameCtrl.text,
+          brand: _brandCtrl.text,
+          description: _descCtrl.text,
+          knownDefects: _defectsCtrl.text,
+          price: price,
+          originalPrice: originalPrice,
+          isNegotiable: _isNegotiable,
+          quantity: quantity < 1 ? 1 : quantity,
+          condition: _condition,
+          province: _provinceCtrl.text,
+          area: _areaCtrl.text,
+          categoryId: _selectedCategoryId!,
+          imageUrls: allImageUrls,
+        );
+      } else {
+        await CatalogService.createItem(
+          itemName: _nameCtrl.text,
+          brand: _brandCtrl.text,
+          description: _descCtrl.text,
+          knownDefects: _defectsCtrl.text,
+          price: price,
+          originalPrice: originalPrice,
+          isNegotiable: _isNegotiable,
+          quantity: quantity < 1 ? 1 : quantity,
+          condition: _condition,
+          province: _provinceCtrl.text,
+          area: _areaCtrl.text,
+          categoryId: _selectedCategoryId!,
+          imageUrls: allImageUrls,
+        );
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đăng bán sản phẩm thành công!'),
+        SnackBar(
+          content: Text(
+            _isEdit
+                ? 'Đã cập nhật tin đăng thành công!'
+                : 'Đăng bán sản phẩm thành công!',
+          ),
           backgroundColor: AppColors.success,
         ),
       );
@@ -268,7 +329,11 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+        });
+      }
     }
   }
 
@@ -290,7 +355,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
   }
 
   Widget _buildImagePickerSection() {
-    final canAddMore = _selectedImages.length < _maxImages;
+    final canAddMore = _totalImages < _maxImages;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -314,7 +379,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               ),
               const Spacer(),
               Text(
-                '${_selectedImages.length}/$_maxImages ảnh',
+                '$_totalImages/$_maxImages ảnh',
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -329,7 +394,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 12),
-          if (_selectedImages.isEmpty)
+          if (_totalImages == 0)
             InkWell(
               onTap: _submitting ? null : _showImageSourceSheet,
               borderRadius: BorderRadius.circular(14),
@@ -374,10 +439,10 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               height: 104,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: _selectedImages.length + (canAddMore ? 1 : 0),
+                itemCount: _totalImages + (canAddMore ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (_, i) {
-                  if (canAddMore && i == _selectedImages.length) {
+                  if (canAddMore && i == _totalImages) {
                     return InkWell(
                       onTap: _submitting ? null : _showImageSourceSheet,
                       borderRadius: BorderRadius.circular(14),
@@ -414,17 +479,28 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                     );
                   }
 
-                  final file = _selectedImages[i];
+                  final isExisting = i < _existingImageUrls.length;
+                  final Widget preview = isExisting
+                      ? Image.network(
+                          _existingImageUrls[i],
+                          width: 104,
+                          height: 104,
+                          fit: BoxFit.cover,
+                        )
+                      : Image.file(
+                          File(
+                            _selectedImages[i - _existingImageUrls.length].path,
+                          ),
+                          width: 104,
+                          height: 104,
+                          fit: BoxFit.cover,
+                        );
+
                   return Stack(
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Image.file(
-                          File(file.path),
-                          width: 104,
-                          height: 104,
-                          fit: BoxFit.cover,
-                        ),
+                        child: preview,
                       ),
                       if (i == 0)
                         Positioned(
@@ -453,7 +529,19 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                         top: 4,
                         right: 4,
                         child: GestureDetector(
-                          onTap: _submitting ? null : () => _removeImage(i),
+                          onTap: _submitting
+                              ? null
+                              : () {
+                                  setState(() {
+                                    if (isExisting) {
+                                      _existingImageUrls.removeAt(i);
+                                    } else {
+                                      _selectedImages.removeAt(
+                                        i - _existingImageUrls.length,
+                                      );
+                                    }
+                                  });
+                                },
                           child: Container(
                             width: 24,
                             height: 24,
@@ -486,9 +574,9 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          'Đăng bán sản phẩm',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        title: Text(
+          _isEdit ? 'Chỉnh sửa tin đăng' : 'Đăng bán sản phẩm',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),
       ),
       body: Form(
@@ -661,8 +749,12 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.publish_rounded),
-              label: Text(_submitting ? 'Đang đăng...' : 'Đăng bán ngay'),
+                  : Icon(_isEdit ? Icons.save_outlined : Icons.publish_rounded),
+              label: Text(
+                _submitting
+                    ? 'Đang lưu...'
+                    : (_isEdit ? 'Lưu cập nhật' : 'Đăng bán ngay'),
+              ),
             ),
           ],
         ),

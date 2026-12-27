@@ -14,6 +14,10 @@ namespace Project.Data.Configurations.Orders
             builder.Property(o => o.ShippingAddress).HasMaxLength(300);
             builder.Property(o => o.BuyerPhone).HasMaxLength(20);
             builder.Property(o => o.Note).HasMaxLength(500);
+            builder.Property(o => o.CancelReason).HasMaxLength(300);
+
+            builder.HasIndex(o => new { o.BuyerId, o.CreatedAt });
+            builder.HasIndex(o => new { o.SellerId, o.Status, o.CreatedAt });
 
             builder.HasOne(o => o.Item)
                 .WithMany()

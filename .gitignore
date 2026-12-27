@@ -491,3 +491,5 @@ Project.Api/appsettings.Development.json
 mobile_app/android/build/
 
 Project.Api/wwwroot/uploads/
+BaoCao_CMP177/
+*.zip

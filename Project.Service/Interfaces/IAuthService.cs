@@ -6,5 +6,7 @@ namespace Project.Service.Interfaces
     {
         Task RegisterAsync(RegisterDto dto);
         Task<LoginResult> LoginAsync(string email, string password);
+        Task<UserProfileDto?> GetProfileAsync(string userId);
+        Task<UserProfileDto> UpdateProfileAsync(string userId, UpdateProfileDto dto);
     }
 }

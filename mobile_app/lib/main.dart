@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
@@ -24,7 +24,7 @@ class MyApp extends StatelessWidget {
     final onboardingDone = prefs.getBool(onboardingDoneKey) ?? false;
 
     if (isLoggedIn || onboardingDone) {
-      return const HomeScreen();
+      return const MainShell();
     }
     return const OnboardingScreen();
   }

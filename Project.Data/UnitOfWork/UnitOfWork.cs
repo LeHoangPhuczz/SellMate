@@ -17,6 +17,9 @@ namespace Project.Data.UnitOfWork
         public IRepository<Item> Items { get; }
         public IRepository<ItemImage> ItemImages { get; }
         public IRepository<Order> Orders { get; }
+        public IRepository<Favorite> Favorites { get; }
+        public IRepository<WalletTransaction> WalletTransactions { get; }
+        public IRepository<Review> Reviews { get; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -25,6 +28,9 @@ namespace Project.Data.UnitOfWork
             Items = new Repository<Item>(_context);
             ItemImages = new Repository<ItemImage>(_context);
             Orders = new Repository<Order>(_context);
+            Favorites = new Repository<Favorite>(_context);
+            WalletTransactions = new Repository<WalletTransaction>(_context);
+            Reviews = new Repository<Review>(_context);
         }
 
         public async Task<int> SaveChangesAsync()

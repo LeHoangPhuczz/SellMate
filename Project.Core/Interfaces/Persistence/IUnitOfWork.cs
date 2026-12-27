@@ -9,6 +9,9 @@ namespace Project.Core.Interfaces.Persistence
         IRepository<Item> Items { get; }
         IRepository<ItemImage> ItemImages { get; }
         IRepository<Order> Orders { get; }
+        IRepository<Favorite> Favorites { get; }
+        IRepository<WalletTransaction> WalletTransactions { get; }
+        IRepository<Review> Reviews { get; }
 
         Task<int> SaveChangesAsync();
         Task BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted);

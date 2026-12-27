@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../models/catalog_models.dart';
 import '../services/auth_service.dart';
+import '../services/cart_service.dart';
 import '../services/catalog_service.dart';
+import '../services/favorite_service.dart';
 import '../services/order_service.dart';
+import '../services/wallet_service.dart';
 import '../theme/app_theme.dart';
+import 'create_item_screen.dart';
+import 'seller_profile_sheet.dart';
 import 'welcome_screen.dart';
 
 class ItemDetailScreen extends StatefulWidget {
@@ -20,7 +25,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
   late ItemModel _item;
   bool _isLoggedIn = false;
   String? _currentUserId;
-  bool _hasPurchased = false;
+  bool _hasChanged = false;
   int _currentImageIndex = 0;
 
   @override
@@ -44,11 +49,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     try {
       final fresh = await CatalogService.getItemById(_item.id);
       if (mounted) {
-        setState(() => _item = fresh);
+        setState(() {
+          _item = fresh;
+        });
       }
-    } catch (_) {
-      // Giữ dữ liệu hiện có nếu không tải lại được
-    }
+    } catch (_) {}
   }
 
   List<String> get _imageUrls {
@@ -66,6 +71,80 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       _currentUserId != null && _currentUserId == _item.sellerId;
 
   bool get _canBuy => !_item.isSold && _item.quantity > 0 && !_isOwnItem;
+
+  Future<void> _handleToggleFavorite() async {
+    if (!_isLoggedIn) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      );
+      await _initData();
+      return;
+    }
+    try {
+      final isFav = await FavoriteService.toggleFavorite(_item.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isFav ? 'Đã lưu vào danh sách Yêu thích.' : 'Đã bỏ lưu sản phẩm.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleAddToCart() async {
+    if (!_canBuy) return;
+    await CartService.addItem(_item);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Đã thêm "${_item.name}" vào giỏ hàng.'),
+        backgroundColor: AppColors.success,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _handleEditOwnItem() async {
+    try {
+      final cats = await CatalogService.getCategories();
+      if (!mounted) return;
+      final edited = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              CreateItemScreen(categories: cats, editingItem: _item),
+        ),
+      );
+      if (edited == true) {
+        _hasChanged = true;
+        await _initData();
+      }
+    } catch (_) {}
+  }
+
+  void _openSellerProfile() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => SellerProfileSheet(
+        sellerId: _item.sellerId,
+        initialSellerName: _item.sellerName,
+        currentItemId: _item.id,
+      ),
+    );
+  }
 
   Future<void> _handleBuyTap() async {
     if (!_isLoggedIn) {
@@ -87,7 +166,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
     if (purchased == null || !mounted) return;
 
-    setState(() => _hasPurchased = true);
+    setState(() {
+      _hasChanged = true;
+    });
     await _initData();
 
     if (!mounted) return;
@@ -120,6 +201,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             const SizedBox(height: 4),
             Text('Số lượng: ${purchased.quantity}'),
             const SizedBox(height: 4),
+            Text('Thanh toán: ${purchased.paymentMethodLabel}'),
+            const SizedBox(height: 4),
             Text(
               'Tổng tiền: ${formatVnd(purchased.totalPrice)}',
               style: const TextStyle(
@@ -129,7 +212,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Người bán sẽ sớm liên hệ với bạn để xác nhận và giao hàng.',
+              'Bạn có thể theo dõi xác nhận và giao hàng ngay tại mục Đơn hàng.',
               style: TextStyle(fontSize: 13, color: AppColors.muted),
             ),
           ],
@@ -152,7 +235,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          Navigator.pop(context, _hasPurchased);
+          Navigator.pop(context, _hasChanged);
         }
       },
       child: Scaffold(
@@ -164,8 +247,26 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => Navigator.pop(context, _hasPurchased),
+            onPressed: () => Navigator.pop(context, _hasChanged),
           ),
+          actions: [
+            ValueListenableBuilder<Set<int>>(
+              valueListenable: FavoriteService.favoriteIds,
+              builder: (_, favSet, _) {
+                final isFav = favSet.contains(_item.id);
+                return IconButton(
+                  tooltip: 'Lưu yêu thích',
+                  onPressed: _handleToggleFavorite,
+                  icon: Icon(
+                    isFav
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    color: isFav ? AppColors.error : AppColors.ink,
+                  ),
+                );
+              },
+            ),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 28),
@@ -369,66 +470,77 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 3. Thông tin người bán
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
+            // 3. Thông tin người bán (bấm mở Hồ sơ & Đánh giá)
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border),
+                side: const BorderSide(color: AppColors.border),
               ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: AppColors.tint,
-                    child: Text(
-                      _item.sellerName.isNotEmpty
-                          ? _item.sellerName[0].toUpperCase()
-                          : 'U',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Người bán',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _item.sellerName,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _openSellerProfile,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.tint,
+                        child: Text(
+                          _item.sellerName.isNotEmpty
+                              ? _item.sellerName[0].toUpperCase()
+                              : 'U',
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                            color: AppColors.primary,
                           ),
                         ),
-                        if (_item.sellerPhone != null &&
-                            _item.sellerPhone!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            _item.sellerPhone!,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.muted,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Người bán · Bấm xem hồ sơ & đánh giá',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.link,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _item.sellerName,
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            if (_item.sellerPhone != null &&
+                                _item.sellerPhone!.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                _item.sellerPhone!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.muted,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -498,46 +610,44 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               color: Colors.white,
               border: Border(top: BorderSide(color: AppColors.border)),
             ),
-            child: Row(
-              children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Giá bán',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
-                    ),
-                    Text(
-                      formatVnd(_item.price),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+            child: _isOwnItem
+                ? FilledButton.icon(
+                    onPressed: _handleEditOwnItem,
+                    icon: const Icon(Icons.edit_outlined, size: 19),
+                    label: const Text('Chỉnh sửa tin đăng của bạn'),
+                  )
+                : Row(
+                    children: [
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        onPressed: _canBuy ? _handleAddToCart : null,
+                        icon: const Icon(
+                          Icons.add_shopping_cart_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('Thêm giỏ'),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: (_item.isSold || _item.quantity <= 0 || _isOwnItem)
-                        ? null
-                        : _handleBuyTap,
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 19),
-                    label: Text(
-                      _isOwnItem
-                          ? 'Sản phẩm của bạn'
-                          : (_item.isSold || _item.quantity <= 0)
-                          ? 'Đã bán'
-                          : _isLoggedIn
-                          ? 'Mua ngay'
-                          : 'Đăng nhập để mua',
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _canBuy ? _handleBuyTap : null,
+                          icon: const Icon(
+                            Icons.shopping_bag_outlined,
+                            size: 19,
+                          ),
+                          label: Text(
+                            (_item.isSold || _item.quantity <= 0)
+                                ? 'Đã bán hết'
+                                : _isLoggedIn
+                                ? 'Mua ngay'
+                                : 'Đăng nhập để mua',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -560,7 +670,36 @@ class _PurchaseBottomSheetState extends State<_PurchaseBottomSheet> {
   final _addressCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   int _quantity = 1;
+  int _paymentMethod = 1; // 1 = COD, 2 = Wallet
+  num _walletBalance = 0;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefill();
+  }
+
+  Future<void> _prefill() async {
+    try {
+      final results = await Future.wait<dynamic>([
+        AuthService.getProfile(),
+        WalletService.getOverview(),
+      ]);
+      if (!mounted) return;
+      final p = results[0] as UserProfileModel;
+      final w = results[1] as WalletOverviewModel;
+      setState(() {
+        if (p.phoneNumber != null && p.phoneNumber!.isNotEmpty) {
+          _phoneCtrl.text = p.phoneNumber!;
+        }
+        if (p.address != null && p.address!.isNotEmpty) {
+          _addressCtrl.text = p.address!;
+        }
+        _walletBalance = w.balance;
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -572,7 +711,9 @@ class _PurchaseBottomSheetState extends State<_PurchaseBottomSheet> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+    });
 
     try {
       final order = await OrderService.createOrder(
@@ -581,6 +722,7 @@ class _PurchaseBottomSheetState extends State<_PurchaseBottomSheet> {
         shippingAddress: _addressCtrl.text,
         buyerPhone: _phoneCtrl.text,
         note: _noteCtrl.text,
+        paymentMethod: _paymentMethod,
       );
       if (!mounted) return;
       Navigator.pop(context, order);
@@ -593,7 +735,11 @@ class _PurchaseBottomSheetState extends State<_PurchaseBottomSheet> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+        });
+      }
     }
   }
 
@@ -706,6 +852,33 @@ class _PurchaseBottomSheetState extends State<_PurchaseBottomSheet> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Phương thức thanh toán',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PayModeChip(
+                        title: 'COD',
+                        sub: 'Khi nhận hàng',
+                        selected: _paymentMethod == 1,
+                        onTap: () => setState(() => _paymentMethod = 1),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _PayModeChip(
+                        title: 'Ví SellMate',
+                        sub: formatVnd(_walletBalance),
+                        selected: _paymentMethod == 2,
+                        onTap: () => setState(() => _paymentMethod = 2),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -752,6 +925,71 @@ class _PurchaseBottomSheetState extends State<_PurchaseBottomSheet> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PayModeChip extends StatelessWidget {
+  final String title;
+  final String sub;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PayModeChip({
+    required this.title,
+    required this.sub,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.tint : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(
+                  selected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 17,
+                  color: selected ? AppColors.primary : AppColors.muted,
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+            ),
+          ],
         ),
       ),
     );

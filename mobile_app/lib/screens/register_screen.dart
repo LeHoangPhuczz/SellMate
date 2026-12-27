@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -46,13 +47,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error), backgroundColor: Colors.red.shade600),
+          SnackBar(content: Text(error), backgroundColor: AppColors.error),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Đăng ký thành công! Vui lòng đăng nhập.'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppColors.success,
           ),
         );
         Navigator.pushReplacement(
@@ -65,7 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Không kết nối được server: $e'),
-          backgroundColor: Colors.red.shade600,
+          backgroundColor: AppColors.error,
         ),
       );
     } finally {
@@ -77,13 +78,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  InputDecoration _dec(String label, IconData icon, {Widget? suffix}) =>
+      InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: Colors.white,
+        prefixIcon: Icon(icon),
+        suffixIcon: suffix,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      );
+
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFFFF5A1F);
-
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('SellMate')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -93,23 +102,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               const Text(
                 'Tạo tài khoản',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Điền thông tin để bắt đầu trải nghiệm.',
-                style: TextStyle(color: Colors.grey.shade600),
+              const Text(
+                'Điền thông tin để bắt đầu mua bán trên SellMate.',
+                style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 24),
               TextFormField(
                 controller: _nameCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Họ và tên',
-                  prefixIcon: const Icon(Icons.person_outline),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                decoration: _dec('Họ và tên', Icons.person_outline),
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Vui lòng nhập họ tên'
                     : null,
@@ -118,13 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                decoration: _dec('Email', Icons.email_outlined),
                 validator: (v) {
                   final email = v?.trim() ?? '';
                   final regex = RegExp(r'^[\w\.-]+@[\w\.-]+\.[a-zA-Z]{2,}$');
@@ -137,13 +138,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: 'Số điện thoại',
-                  prefixIcon: const Icon(Icons.phone_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                decoration: _dec('Số điện thoại', Icons.phone_outlined),
                 validator: (v) {
                   final phone = v?.trim() ?? '';
                   final regex = RegExp(r'^0\d{9}$');
@@ -156,10 +151,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _passCtrl,
                 obscureText: _obscure,
-                decoration: InputDecoration(
-                  labelText: 'Mật khẩu (tối thiểu 6 ký tự, có chữ và số)',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
+                decoration: _dec(
+                  'Mật khẩu (tối thiểu 6 ký tự, có số)',
+                  Icons.lock_outline,
+                  suffix: IconButton(
                     icon: Icon(
                       _obscure ? Icons.visibility_off : Icons.visibility,
                     ),
@@ -168,9 +163,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         _obscure = !_obscure;
                       });
                     },
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 validator: (v) => (v == null || v.length < 6)
@@ -181,13 +173,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _confirmCtrl,
                 obscureText: _obscure,
-                decoration: InputDecoration(
-                  labelText: 'Xác nhận mật khẩu',
-                  prefixIcon: const Icon(Icons.lock_reset_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                decoration: _dec('Xác nhận mật khẩu', Icons.lock_reset_outlined),
                 validator: (v) => (v != _passCtrl.text)
                     ? 'Mật khẩu xác nhận không khớp'
                     : null,
@@ -195,13 +181,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: _loading ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
                 child: _loading
                     ? const SizedBox(
                         height: 20,
@@ -211,13 +190,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text(
-                        'Đăng ký',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    : const Text('Đăng ký'),
               ),
               const SizedBox(height: 12),
               Row(
@@ -233,10 +206,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                     child: const Text(
                       'Đăng nhập',
-                      style: TextStyle(
-                        color: primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],

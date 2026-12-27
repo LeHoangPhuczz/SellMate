@@ -26,14 +26,27 @@ namespace Project.Api.Controllers
             _env = env;
         }
 
-        // GET: api/items?categoryId=&search=&province=
+        // GET: api/items?categoryId=&search=&province=&sellerId=
         [HttpGet]
         public async Task<IActionResult> GetAll(
             [FromQuery] int? categoryId = null,
             [FromQuery] string? search = null,
-            [FromQuery] string? province = null)
+            [FromQuery] string? province = null,
+            [FromQuery] string? sellerId = null)
         {
-            return Ok(await _itemService.GetAllAsync(categoryId, search, province));
+            return Ok(await _itemService.GetAllAsync(categoryId, search, province, sellerId));
+        }
+
+        // GET: api/items/my
+        [Authorize]
+        [HttpGet("my")]
+        public async Task<IActionResult> GetMyItems()
+        {
+            var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(sellerId))
+                return Unauthorized();
+
+            return Ok(await _itemService.GetMyItemsAsync(sellerId));
         }
 
         // GET: api/items/5
@@ -64,6 +77,76 @@ namespace Project.Api.Controllers
             catch (ArgumentException ex)
             {
                 return BadRequest(ex.Message);
+            }
+        }
+
+        // PUT: api/items/5
+        [Authorize]
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, [FromBody] CreateItemDto dto)
+        {
+            var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(sellerId))
+                return Unauthorized();
+
+            try
+            {
+                var updated = await _itemService.UpdateAsync(sellerId, id, dto);
+                return Ok(updated);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        // PATCH: api/items/5/toggle-visibility
+        [Authorize]
+        [HttpPatch("{id:int}/toggle-visibility")]
+        public async Task<IActionResult> ToggleVisibility(int id)
+        {
+            var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(sellerId))
+                return Unauthorized();
+
+            try
+            {
+                var updated = await _itemService.ToggleVisibilityAsync(sellerId, id);
+                return Ok(updated);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        // DELETE: api/items/5
+        [Authorize]
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var sellerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(sellerId))
+                return Unauthorized();
+
+            try
+            {
+                bool ok = await _itemService.DeleteAsync(sellerId, id);
+                if (!ok)
+                    return NotFound();
+                return Ok(new { message = "Đã xóa tin đăng." });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
             }
         }
 
