@@ -173,6 +173,30 @@ class AuthService {
     return profile;
   }
 
+  static Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Vui lòng đăng nhập.');
+
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/auth/change-password'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      }),
+    );
+
+    if (res.statusCode != 200) {
+      throw Exception(_extractError(res.body, 'Đổi mật khẩu thất bại.'));
+    }
+  }
+
   static Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');

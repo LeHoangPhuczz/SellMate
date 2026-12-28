@@ -12,11 +12,16 @@ namespace Project.Service.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly INotificationService _notificationService;
 
-        public ReviewService(IUnitOfWork unitOfWork, UserManager<ApplicationUser> userManager)
+        public ReviewService(
+            IUnitOfWork unitOfWork,
+            UserManager<ApplicationUser> userManager,
+            INotificationService notificationService)
         {
             _unitOfWork = unitOfWork;
             _userManager = userManager;
+            _notificationService = notificationService;
         }
 
         public async Task<ReviewDto> CreateReviewAsync(string reviewerId, CreateReviewDto dto)
@@ -52,6 +57,14 @@ namespace Project.Service.Services
             };
 
             await _unitOfWork.Reviews.AddAsync(review);
+            await _notificationService.AddAsync(
+                order.SellerId,
+                $"Bạn nhận được đánh giá {dto.Rating} sao",
+                string.IsNullOrWhiteSpace(dto.Comment)
+                    ? $"Người mua vừa chấm {dto.Rating}/5 sao cho đơn #{order.Id}."
+                    : $"Đơn #{order.Id} ({dto.Rating}/5★): {dto.Comment.Trim()}",
+                "Review",
+                order.Id);
             await _unitOfWork.SaveChangesAsync();
 
             return await _unitOfWork.Reviews

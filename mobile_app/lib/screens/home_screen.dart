@@ -5,9 +5,11 @@ import '../services/auth_service.dart';
 import '../services/cart_service.dart';
 import '../services/catalog_service.dart';
 import '../services/favorite_service.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui_widgets.dart';
 import 'item_detail_screen.dart';
+import 'notifications_screen.dart';
 import 'welcome_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -67,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
 
       await FavoriteService.refreshIds();
+      await NotificationService.refreshUnreadCount();
 
       if (!mounted) return;
       final loggedIn = results[0] as bool;
@@ -514,6 +517,25 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        if (_isLoggedIn) ...[
+          ValueListenableBuilder<int>(
+            valueListenable: NotificationService.unreadCount,
+            builder: (_, unread, _) => _HeaderIconBadgeButton(
+              icon: Icons.notifications_none_rounded,
+              badgeCount: unread,
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsScreen(),
+                  ),
+                );
+                await NotificationService.refreshUnreadCount();
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
         ValueListenableBuilder(
           valueListenable: CartService.items,
           builder: (_, _, _) => _HeaderIconBadgeButton(

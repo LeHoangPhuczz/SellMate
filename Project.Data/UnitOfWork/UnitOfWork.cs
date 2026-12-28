@@ -20,6 +20,8 @@ namespace Project.Data.UnitOfWork
         public IRepository<Favorite> Favorites { get; }
         public IRepository<WalletTransaction> WalletTransactions { get; }
         public IRepository<Review> Reviews { get; }
+        public IRepository<Notification> Notifications { get; }
+        public IRepository<ChatMessage> ChatMessages { get; }
 
         public UnitOfWork(ApplicationDbContext context)
         {
@@ -31,6 +33,8 @@ namespace Project.Data.UnitOfWork
             Favorites = new Repository<Favorite>(_context);
             WalletTransactions = new Repository<WalletTransaction>(_context);
             Reviews = new Repository<Review>(_context);
+            Notifications = new Repository<Notification>(_context);
+            ChatMessages = new Repository<ChatMessage>(_context);
         }
 
         public async Task<int> SaveChangesAsync()

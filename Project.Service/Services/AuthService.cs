@@ -188,5 +188,18 @@ namespace Project.Service.Services
 
             return (await GetProfileAsync(userId))!;
         }
+
+        public async Task ChangePasswordAsync(string userId, ChangePasswordDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId)
+                ?? throw new ArgumentException("Không tìm thấy tài khoản.");
+
+            var result = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+            if (!result.Succeeded)
+            {
+                var err = string.Join("; ", result.Errors.Select(e => e.Description));
+                throw new ArgumentException($"Đổi mật khẩu thất bại: {err}");
+            }
+        }
     }
 }

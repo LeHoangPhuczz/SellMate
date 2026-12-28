@@ -86,6 +86,67 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Future<void> _openChangePassword() async {
+    final curCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Đổi mật khẩu'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: curCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Mật khẩu hiện tại'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: newCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Mật khẩu mới (>= 6 ký tự, có số)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Cập nhật'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await AuthService.changePassword(
+        currentPassword: curCtrl.text,
+        newPassword: newCtrl.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đổi mật khẩu thành công!'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
   Future<void> _logout() async {
     await AuthService.logout();
     if (!mounted) return;
@@ -422,6 +483,13 @@ class _AccountScreenState extends State<AccountScreen> {
                     title: 'Sản phẩm đã lưu (${p.favoritesCount})',
                     subtitle: 'Danh sách món đồ yêu thích và giỏ hàng',
                     onTap: () => widget.onSwitchTab?.call(1),
+                  ),
+                  const Divider(indent: 56),
+                  _MenuTile(
+                    icon: Icons.lock_reset_rounded,
+                    title: 'Đổi mật khẩu',
+                    subtitle: 'Cập nhật mật khẩu bảo vệ tài khoản của bạn',
+                    onTap: () => _openChangePassword(),
                   ),
                 ],
               ),

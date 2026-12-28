@@ -12,10 +12,12 @@ namespace Project.Service.Services
     public class OrderService : IOrderService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly INotificationService _notificationService;
 
-        public OrderService(IUnitOfWork unitOfWork)
+        public OrderService(IUnitOfWork unitOfWork, INotificationService notificationService)
         {
             _unitOfWork = unitOfWork;
+            _notificationService = notificationService;
         }
 
         private static readonly Expression<Func<Order, OrderDto>> ToDto = o => new OrderDto
@@ -162,9 +164,9 @@ namespace Project.Service.Services
 
                 await _unitOfWork.SaveChangesAsync();
 
-                if (dto.PaymentMethod == PaymentMethod.Wallet)
+                foreach (var order in createdOrders)
                 {
-                    foreach (var order in createdOrders)
+                    if (dto.PaymentMethod == PaymentMethod.Wallet)
                     {
                         await _unitOfWork.WalletTransactions.AddAsync(new WalletTransaction
                         {
@@ -176,8 +178,15 @@ namespace Project.Service.Services
                             CreatedAt = now
                         });
                     }
-                    await _unitOfWork.SaveChangesAsync();
+
+                    await _notificationService.AddAsync(
+                        order.SellerId,
+                        $"Có đơn đặt mua mới #{order.Id}",
+                        $"Khách vừa đặt mua x{order.Quantity} sản phẩm với tổng {order.TotalPrice:N0} đ.",
+                        "Order",
+                        order.Id);
                 }
+                await _unitOfWork.SaveChangesAsync();
 
                 await _unitOfWork.CommitTransactionAsync();
 
@@ -243,6 +252,12 @@ namespace Project.Service.Services
             order.Status = OrderStatus.Confirmed;
             order.ConfirmedAt = DateTime.UtcNow;
             _unitOfWork.Orders.Update(order);
+            await _notificationService.AddAsync(
+                order.BuyerId,
+                $"Đơn #{order.Id} đã được xác nhận",
+                "Người bán đã xác nhận đơn hàng và đang chuẩn bị giao cho bạn.",
+                "Order",
+                order.Id);
             await _unitOfWork.SaveChangesAsync();
 
             return await GetDtoByIdAsync(order.Id);
@@ -264,6 +279,12 @@ namespace Project.Service.Services
             order.ShippedAt = now;
             order.Status = OrderStatus.Shipping;
             _unitOfWork.Orders.Update(order);
+            await _notificationService.AddAsync(
+                order.BuyerId,
+                $"Đơn #{order.Id} đang được giao",
+                "Người bán đã bắt đầu giao hàng. Khi nhận được đồ hãy bấm 'Đã nhận hàng'.",
+                "Order",
+                order.Id);
             await _unitOfWork.SaveChangesAsync();
 
             return await GetDtoByIdAsync(order.Id);
@@ -299,6 +320,13 @@ namespace Project.Service.Services
                     Note = $"Tiền bán hàng từ đơn #{order.Id}",
                     CreatedAt = now
                 });
+
+                await _notificationService.AddAsync(
+                    order.SellerId,
+                    $"Đơn #{order.Id} đã hoàn tất",
+                    $"Người mua đã xác nhận nhận hàng. +{order.TotalPrice:N0} đ đã được cộng vào Ví SellMate của bạn.",
+                    "Order",
+                    order.Id);
 
                 await _unitOfWork.SaveChangesAsync();
                 await _unitOfWork.CommitTransactionAsync();
@@ -364,6 +392,13 @@ namespace Project.Service.Services
                 }
 
                 _unitOfWork.Orders.Update(order);
+                string notifyTarget = isBuyer ? order.SellerId : order.BuyerId;
+                await _notificationService.AddAsync(
+                    notifyTarget,
+                    $"Đơn #{order.Id} đã bị hủy",
+                    $"Lý do: {order.CancelReason}",
+                    "Order",
+                    order.Id);
                 await _unitOfWork.SaveChangesAsync();
                 await _unitOfWork.CommitTransactionAsync();
 

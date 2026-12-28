@@ -1,0 +1,84 @@
+@model List<AdminOrderViewModel>
+@{
+    ViewData["Title"] = "Quản lý đơn mua bán";
+    string curStatus = ViewBag.Status as string ?? "";
+    string curSearch = ViewBag.Search as string ?? "";
+}
+
+<div class="card-sm p-3 mb-3">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <input type="text" name="search" value="@curSearch" class="form-control rounded-3" placeholder="Tìm theo tên sản phẩm, người mua, người bán..." />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select rounded-3">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Pending" selected="@(curStatus == "Pending")">Chờ xác nhận</option>
+                <option value="Confirmed" selected="@(curStatus == "Confirmed")">Đã xác nhận</option>
+                <option value="Shipping" selected="@(curStatus == "Shipping")">Đang giao hàng</option>
+                <option value="Completed" selected="@(curStatus == "Completed")">Hoàn tất</option>
+                <option value="Cancelled" selected="@(curStatus == "Cancelled")">Đã hủy</option>
+            </select>
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-sm-primary w-100">Lọc đơn</button></div>
+        <div class="col-md-2"><a asp-action="Index" class="btn btn-outline-secondary w-100 rounded-3">Đặt lại</a></div>
+    </form>
+</div>
+
+<div class="card-sm overflow-hidden">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Sản phẩm</th>
+                    <th>Người mua / Địa chỉ</th>
+                    <th>Người bán</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có đơn hàng nào.</td></tr>
+                }
+                @foreach (var o in Model)
+                {
+                    var badgeCls = o.Status switch
+                    {
+                        "Completed" => "badge-soft-success",
+                        "Pending" => "badge-soft-warning",
+                        "Cancelled" => "badge-soft-danger",
+                        _ => "badge-soft-info"
+                    };
+                    <tr>
+                        <td class="fw-bold">#@o.OrderId</td>
+                        <td>
+                            <div class="fw-semibold">@o.ItemName</div>
+                            <small class="text-muted">@o.UnitPrice.ToString("N0") đ × @o.Quantity</small>
+                        </td>
+                        <td>
+                            <div class="fw-medium">@o.BuyerName (@o.BuyerPhone)</div>
+                            <small class="text-muted">@o.ShippingAddress</small>
+                        </td>
+                        <td>@o.SellerName</td>
+                        <td>
+                            <div class="fw-bold text-success">@o.TotalPrice.ToString("N0") đ</div>
+                            <small class="text-muted">@o.PaymentMethodText · @(o.IsPaid ? "Đã thu" : "Chưa thu")</small>
+                        </td>
+                        <td>
+                            <span class="badge @badgeCls rounded-pill px-2 py-1">@o.StatusText</span>
+                            @if (!string.IsNullOrEmpty(o.CancelReason))
+                            {
+                                <div class="small text-danger mt-1">@o.CancelReason</div>
+                            }
+                        </td>
+                        <td class="small text-muted">@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

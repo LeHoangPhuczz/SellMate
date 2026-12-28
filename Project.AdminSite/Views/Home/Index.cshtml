@@ -1,0 +1,101 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan hệ thống";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card-sm p-3">
+            <div class="text-muted small">Tổng người dùng</div>
+            <div class="fs-3 fw-bold mt-1">@Model.TotalUsers</div>
+            <div class="small text-success"><i class="bi bi-people me-1"></i>Thành viên hệ thống</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-sm p-3">
+            <div class="text-muted small">Sản phẩm đang mở bán</div>
+            <div class="fs-3 fw-bold mt-1">@Model.ActiveItems</div>
+            <div class="small text-warning"><i class="bi bi-hourglass-split me-1"></i>@Model.PendingItems chờ duyệt</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-sm p-3">
+            <div class="text-muted small">Tổng đơn mua bán</div>
+            <div class="fs-3 fw-bold mt-1">@Model.TotalOrders</div>
+            <div class="small text-primary"><i class="bi bi-check2-circle me-1"></i>@Model.CompletedOrders đơn hoàn tất</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-sm p-3">
+            <div class="text-muted small">Tổng giá trị giao dịch (GMV)</div>
+            <div class="fs-4 fw-bold mt-1 text-success">@Model.TotalGmv.ToString("N0") đ</div>
+            <div class="small text-muted">Tính trên các đơn hoàn tất</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card-sm p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Giá trị giao dịch 6 tháng gần nhất</h6>
+                <span class="small text-muted">Đơn vị: VNĐ</span>
+            </div>
+            <canvas id="salesChart" height="125"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card-sm p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Đơn hàng mới nhất</h6>
+                <a asp-controller="Orders" asp-action="Index" class="small text-decoration-none">Xem tất cả</a>
+            </div>
+            @if (!Model.RecentOrders.Any())
+            {
+                <div class="text-muted small py-4 text-center">Chưa có đơn hàng nào.</div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var o in Model.RecentOrders)
+                    {
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold small">#@o.OrderId · @o.ItemName</div>
+                                <div class="text-muted" style="font-size:12px;">@o.BuyerName → @o.SellerName</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold small text-success">@o.TotalPrice.ToString("N0") đ</div>
+                                <span class="badge badge-soft-secondary" style="font-size:11px;">@o.StatusText</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlySales.Select(m => m.MonthLabel)));
+        const values = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlySales.Select(m => m.Revenue)));
+        new Chart(document.getElementById('salesChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Doanh số giao dịch (VNĐ)',
+                    data: values,
+                    backgroundColor: '#164234',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
+}

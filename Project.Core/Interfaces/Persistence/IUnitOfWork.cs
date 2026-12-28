@@ -12,6 +12,8 @@ namespace Project.Core.Interfaces.Persistence
         IRepository<Favorite> Favorites { get; }
         IRepository<WalletTransaction> WalletTransactions { get; }
         IRepository<Review> Reviews { get; }
+        IRepository<Notification> Notifications { get; }
+        IRepository<ChatMessage> ChatMessages { get; }
 
         Task<int> SaveChangesAsync();
         Task BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted);
