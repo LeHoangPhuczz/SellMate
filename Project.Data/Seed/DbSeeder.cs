@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Project.Core.Enums;
@@ -138,28 +138,28 @@ namespace Project.Data.Seed
                     {
                         CategoryName = "Máy ảnh & Quay phim",
                         Description = "Máy ảnh mirrorless, ống kính, gimbal và thiết bị quay dựng.",
-                        ImageUrl = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=80",
+                        ImageUrl = "/seed/item1.jpg",
                         IsActive = true
                     };
                     var campingParent = new Category
                     {
                         CategoryName = "Cắm trại & Dã ngoại",
                         Description = "Lều trại, túi ngủ, bàn ghế gấp và phụ kiện outdoor.",
-                        ImageUrl = "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=400&q=80",
+                        ImageUrl = "/seed/item3.jpg",
                         IsActive = true
                     };
                     var techParent = new Category
                     {
                         CategoryName = "Công nghệ & Laptop",
                         Description = "Laptop, máy tính bảng, máy chiếu và loa sự kiện.",
-                        ImageUrl = "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&q=80",
+                        ImageUrl = "/seed/item5.jpg",
                         IsActive = true
                     };
                     var sportParent = new Category
                     {
                         CategoryName = "Thể thao & Di chuyển",
                         Description = "Xe đạp thể thao, vợt pickleball, ván SUP và phụ kiện.",
-                        ImageUrl = "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=400&q=80",
+                        ImageUrl = "/seed/item8.jpg",
                         IsActive = true
                     };
 
@@ -280,7 +280,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item1.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddHours(-2)
                         }
@@ -307,7 +307,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1589872307379-0ffdf9829123?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item2.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddHours(-5)
                         }
@@ -334,7 +334,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item3.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddDays(-1)
                         }
@@ -361,7 +361,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1537905569824-f89f14cceb68?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item4.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddDays(-2)
                         }
@@ -388,7 +388,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item5.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddDays(-3)
                         }
@@ -415,7 +415,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item6.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddDays(-4)
                         }
@@ -442,7 +442,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item7.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddDays(-5)
                         }
@@ -469,7 +469,7 @@ namespace Project.Data.Seed
                     {
                         new ItemImage
                         {
-                            ImageUrl = "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=80",
+                            ImageUrl = "/seed/item8.jpg",
                             IsPrimary = true,
                             CreatedAt = now.AddDays(-6)
                         }
